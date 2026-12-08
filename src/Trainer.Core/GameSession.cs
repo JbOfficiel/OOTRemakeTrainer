@@ -30,6 +30,8 @@ public sealed class GameSession : IDisposable
     GameData? _gd;
     LifeLocator? _life;
     DamageBlocker? _blocker;
+    readonly Dictionary<string, string> _modWarn = new();
+    static string FormatVal(byte[] v) => v.Length == 4 ? BitConverter.ToInt32(v).ToString() : Convert.ToHexString(v);
     ValueHolds? _holds;
     readonly HashSet<string> _activeLastTick = new();
     DateTime _nextAttach = DateTime.MinValue, _nextProbe = DateTime.MinValue;
@@ -89,7 +91,16 @@ public sealed class GameSession : IDisposable
             var v = LongshotInstall.Read(mem.ExePath);
             Emit($"Jeu détecté — processus {p.ProcessName} {p.Id} : {mem.ExePath}");
             Emit($"Version : Longshot {v.Longshot} ({v.Source}), traducteur {v.TranslatorStamp}, jeu {v.TitleId} v{v.GameVersion}, image {v.ImageSha}…");
-            if (v.ModCount > 0) Emit($"Attention : ce profil Longshot charge {v.ModCount} mod(s). Un mod qui modifie déjà vie, rubis ou munitions peut se superposer aux cheats.");
+            var mods = LongshotMods.Detect(v);
+            _modWarn.Clear();
+            if (mods.Count > 0) Emit($"Mods Longshot chargés avec le jeu : {string.Join(", ", mods.Select(m => m.Name))}");
+            foreach (var md in mods)
+                foreach (var k in md.CheatKinds)
+                {
+                    _modWarn[k] = _modWarn.TryGetValue(k, out var w) ? w + ", " + md.Name : md.Name;
+                }
+            foreach (var (k, w) in _modWarn)
+                Emit($"Attention : le mod « {w} » agit sur la même chose que le cheat « {Cheats.FirstOrDefault(c => c.Kind == k)?.Name ?? k} ». Utilisez l'un ou l'autre : en cas de conflit le trainer cède et n'écrit plus la valeur.");
             var guest = GuestSpace.Locate(mem, Emit) ?? throw new InvalidOperationException("espace mémoire de la Switch émulée introuvable (le jeu démarre-t-il encore ?)");
             Emit($"Mémoire invitée : base 0x{guest.Base:X}, {guest.Modules.Count} modules, programme principal à 0x{guest.Main.Start:X} (taille 0x{guest.Main.Size:X})");
             var cache = LoadCache();
@@ -112,6 +123,12 @@ public sealed class GameSession : IDisposable
                 string gk = "lifeguard|" + v.CacheKey;
                 _blocker = new DamageBlocker(mem, () => LoadCache().TryGetValue(gk, out var r) ? r : null, r => { var cc = LoadCache(); cc[gk] = r; SaveCache(cc); });
                 _holds = new ValueHolds(mem);
+                _holds.Conflict += (owner, addr, val) =>
+                {
+                    string mod = _modWarn.TryGetValue(owner, out var w) ? $" (probablement le mod Longshot « {w} »)" : " (un mod Longshot ou un autre outil)";
+                    Emit($"Conflit : une autre modification{mod} réécrit en boucle la valeur 0x{addr:X} du cheat « {Cheats.FirstOrDefault(c => c.Kind == owner)?.Name ?? owner} » à {FormatVal(val)}. Le trainer cède et n'y écrit plus, pour éviter le clignotement.");
+                };
+                _holds.ConflictEnded += (owner, addr) => Emit($"Conflit terminé sur 0x{addr:X} : le trainer reprend le cheat « {Cheats.FirstOrDefault(c => c.Kind == owner)?.Name ?? owner} »");
                 _gdWasValid = true; _invalidTicks = 0; _nextProbe = DateTime.MinValue;
                 Engine = $"Switch émulée base 0x{guest.Base:X} · GameData main+0x{off:X} · entrées résolues par hash de nom (MurmurHash3)";
                 foreach (var c in Cheats) c.Reset();
@@ -189,7 +206,11 @@ public sealed class GameSession : IDisposable
                 _nextProbe = DateTime.UtcNow.AddSeconds(2);
                 foreach (var c in Cheats)
                 {
-                    try { var (ok, info) = c.Probe(ctx); c.Compatible = ok; c.Compatibility = info; }
+                    try
+                    {
+                        var (ok, info) = c.Probe(ctx); c.Compatible = ok;
+                        c.Compatibility = info + (_modWarn.TryGetValue(c.Kind, out var w) ? $" · ⚠ mod Longshot actif sur le même effet : {w} (à désactiver dans Longshot pour utiliser ce cheat)" : "");
+                    }
                     catch (Exception ex) { c.Compatible = false; c.Compatibility = ex.Message; }
                 }
             }
@@ -203,7 +224,11 @@ public sealed class GameSession : IDisposable
                     any = true;
                     try
                     {
+                        _holds.Owner = c.Kind;
                         c.Tick(ctx);
+                        if (_holds.IsContested(c.Kind))
+                            c.SetState(CheatState.Waiting, "Conflit : " + (_modWarn.TryGetValue(c.Kind, out var w) ? $"le mod Longshot « {w} »" : "un mod Longshot ou un autre outil")
+                                + " écrit déjà cette valeur. Le trainer n'y touche plus ; désactivez ce mod pour utiliser le cheat.");
                         if (c.State == CheatState.Active) { if (_activeLastTick.Add(c.Id)) Emit($"{c.Name} : activé — {c.Status}"); }
                     }
                     catch (Exception ex) { c.MarkError(ex.Message); }

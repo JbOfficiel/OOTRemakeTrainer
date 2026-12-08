@@ -46,3 +46,12 @@ Ils sont modifiables dans l'interface.
 ## Compilation
 
 .NET 10 SDK : `dotnet publish src/OOTRemakeTrainer -c Release` (exécutable unique, autonome, win-x64).
+
+## Mods Longshot et conflits
+
+- Au démarrage, le trainer lit (sans jamais les modifier) les mods Longshot chargés avec le jeu et signale, sur chaque cheat,
+  un mod qui agit sur le même effet (vie, magie, rubis, munitions, Skulltulas, chronos, Epona). Utilisez l'un ou l'autre.
+- Si une autre modification réécrit en boucle une valeur tenue par le trainer (par exemple un cheat mémoire « Rubis
+  illimités » réglé sur 1000 pendant que le trainer maintient 200), le trainer **cède** en moins d'un quart de seconde :
+  il n'écrit plus cette valeur, l'indique dans l'interface et le journal, et reprend seul dès que l'autre écriture cesse
+  (désactiver puis réactiver le cheat force aussi la reprise).

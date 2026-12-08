@@ -87,10 +87,30 @@ public sealed class PlannedCheat : Cheat
 /// </summary>
 public sealed class ValueHolds
 {
-    sealed class H { public ulong Addr; public byte[] Value = Array.Empty<byte>(); public byte[]? Restore; public bool Asked; }
+    sealed class H
+    {
+        public ulong Addr; public byte[] Value = Array.Empty<byte>(); public byte[]? Restore; public bool Asked; public string Owner = "";
+        // Conflict detection: corrections in the current window and the foreign values found each time.
+        public DateTime WindowStart; public int Corrections; public readonly Dictionary<string, int> Foreign = new();
+        public byte[]? Contested;   // foreign value another writer keeps putting back; null when not contested
+    }
     readonly Dictionary<ulong, H> _h = new();
     readonly ProcessMemory _m;
     public ValueHolds(ProcessMemory m) { _m = m; }
+
+    /// <summary>Corrections within <see cref="Window"/> after which a value is considered fought over, if most of them
+    /// found the same foreign value (a timer counting down finds a different value each time and is not a conflict).</summary>
+    public const int ConflictCorrections = 12;
+    static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
+
+    /// <summary>Cheat currently ticking: holds created or asked now belong to it.</summary>
+    public string Owner { get; set; } = "";
+    /// <summary>Raised once when a value is found fought over: (owner, address, foreign value).</summary>
+    public event Action<string, ulong, byte[]>? Conflict;
+    /// <summary>Raised once when a contested value is left by the other writer and the trainer takes it back.</summary>
+    public event Action<string, ulong>? ConflictEnded;
+
+    public bool IsContested(string owner) => _h.Values.Any(h => h.Owner == owner && h.Asked && h.Contested != null);
 
     public void Begin() { foreach (var h in _h.Values) h.Asked = false; }
 
@@ -102,10 +122,31 @@ public sealed class ValueHolds
             h = new H { Addr = addr, Restore = restoreOnRelease ? _m.ReadBytes(addr, value.Length) : null };
             _h[addr] = h;
         }
-        h.Asked = true; h.Value = value;
+        h.Asked = true; h.Value = value; h.Owner = Owner;
         var cur = _m.ReadBytes(addr, value.Length);
         if (cur == null) return false;
+        if (h.Contested != null)
+        {
+            // Another writer (typically a Longshot cheat mod) holds this value: leave it alone until it stops, i.e. the
+            // value moves away from what it kept writing.
+            if (cur.AsSpan().SequenceEqual(h.Contested)) return false;
+            h.Contested = null; h.Corrections = 0; h.Foreign.Clear(); h.WindowStart = DateTime.UtcNow;
+            ConflictEnded?.Invoke(h.Owner, addr);
+        }
         if (cur.AsSpan().SequenceEqual(value)) return false;
+
+        var now = DateTime.UtcNow;
+        if (now - h.WindowStart > Window) { h.WindowStart = now; h.Corrections = 0; h.Foreign.Clear(); }
+        h.Corrections++;
+        string key = Convert.ToHexString(cur);
+        h.Foreign[key] = h.Foreign.GetValueOrDefault(key) + 1;
+        if (h.Corrections >= ConflictCorrections && h.Foreign[key] * 10 >= h.Corrections * 8)
+        {
+            // Restore nothing and write nothing more: the other writer's value stays, the fight stops.
+            h.Contested = cur;
+            Conflict?.Invoke(h.Owner, addr, cur);
+            return false;
+        }
         _m.WriteBytes(addr, value);
         return true;
     }
@@ -118,7 +159,7 @@ public sealed class ValueHolds
         foreach (var h in _h.Values.Where(h => !h.Asked).ToList())
         {
             _h.Remove(h.Addr);
-            if (h.Restore != null && _m.ReadBytes(h.Addr, h.Value.Length) is { } cur && cur.AsSpan().SequenceEqual(h.Value)) _m.WriteBytes(h.Addr, h.Restore);
+            if (h.Restore != null && h.Contested == null && _m.ReadBytes(h.Addr, h.Value.Length) is { } cur && cur.AsSpan().SequenceEqual(h.Value)) _m.WriteBytes(h.Addr, h.Restore);
         }
     }
 
