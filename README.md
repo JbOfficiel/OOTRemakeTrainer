@@ -14,6 +14,11 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
   ne casse donc pas le trainer. Le pointeur du gestionnaire est validé structurellement, recherché automatiquement s'il a
   bougé, et mis en cache par version.
 - Les vrais cœurs de Link sont retrouvés en mémoire par les hash des noms `PlayerStatus.Life` et `PlayerStatus.MaxLife`.
+- **Vie illimitée bloque les dégâts à la source** : le trainer repère seul (point d'arrêt matériel de moins d'une seconde,
+  résultat mis en cache par version de Longshot) l'instruction du code recompilé qui écrit les cœurs, et la redirige
+  **en mémoire uniquement** vers une petite routine qui refuse toute baisse des cœurs de Link. Ennemis, soins et autres
+  valeurs ne sont pas touchés ; le code d'origine est rétabli à la désactivation ou à la fermeture du trainer.
+  Si l'instruction n'est pas reconnue sur une future version, le trainer repasse à une correction en quelques millisecondes.
 - Toute valeur est validée avant écriture. Un cheat dont les données ne se résolvent pas est affiché « incompatible » et n'écrit rien.
 - Reconnexion automatique, pause pendant les chargements, préférences et raccourcis sauvegardés, journal de diagnostic,
   mises à jour automatiques signées (ECDSA P-256 + SHA-256, retour arrière automatique en cas d'échec).
@@ -22,7 +27,7 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
 
 | Cheat | État | Preuve |
 |---|---|---|
-| Vie illimitée | ✅ vérifié en jeu | Rocher de la Forêt Kokiri : 12 → 11 rétabli à 12 en moins de 10 ms, HUD plein |
+| Vie illimitée | ✅ vérifié en jeu | Rocher de la Forêt Kokiri : 10 coups annulés à la source, vie restée à 12 sans la moindre variation, HUD toujours plein |
 | Rubis illimités | ✅ vérifié en jeu | Rubis maintenus à la capacité de la bourse (200), affichés dans le menu |
 | Munitions illimitées | ⚠️ partiellement vérifié | Noix 19 → 20/20 et bâtons 10 vérifiés dans le menu ; bombes, flèches, graines et bombchus non testés |
 | Magie illimitée | ⚠️ non vérifié | La sauvegarde de test n'a pas encore la magie |

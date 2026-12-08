@@ -35,7 +35,7 @@ public sealed class ProcessMemory : IDisposable
     public ProcessMemory(Process p)
     {
         Pid = p.Id;
-        Handle = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_QUERY_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, false, p.Id);
+        Handle = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_QUERY_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE | 0x800 /* SUSPEND_RESUME */, false, p.Id);
         if (Handle == IntPtr.Zero) throw new InvalidOperationException($"accès au processus {p.Id} refusé (erreur {Marshal.GetLastWin32Error()})");
         ExePath = ImagePath(Handle) ?? "";
         try { StartTime = p.StartTime; } catch { StartTime = DateTime.Now; }
@@ -101,6 +101,54 @@ public sealed class ProcessMemory : IDisposable
             a = next;
         }
     }
+
+    // ------------------------------------------------------------------ code (in memory only, never on disk)
+    [DllImport("kernel32", SetLastError = true)] static extern bool VirtualProtectEx(IntPtr h, ulong addr, nuint size, uint prot, out uint old);
+    [DllImport("kernel32", SetLastError = true)] static extern ulong VirtualAllocEx(IntPtr h, ulong addr, nuint size, uint type, uint prot);
+    [DllImport("kernel32", SetLastError = true)] static extern bool VirtualFreeEx(IntPtr h, ulong addr, nuint size, uint type);
+    [DllImport("kernel32")] static extern bool FlushInstructionCache(IntPtr h, ulong addr, nuint size);
+    [DllImport("ntdll")] static extern int NtSuspendProcess(IntPtr h);
+    [DllImport("ntdll")] static extern int NtResumeProcess(IntPtr h);
+
+    /// <summary>Host executable image (longshot-game.exe) in the game process.</summary>
+    public (ulong Base, int Size) MainImage { get; private set; }
+
+    public void LoadMainImage(Process p)
+    {
+        try { var m = p.MainModule; if (m != null) MainImage = ((ulong)m.BaseAddress, m.ModuleMemorySize); } catch { }
+    }
+
+    /// <summary>Replaces code bytes while every game thread is suspended (a suspended thread is always at an instruction
+    /// boundary, so no thread can run a half-written instruction).</summary>
+    public bool WriteCode(ulong addr, ReadOnlySpan<byte> data)
+    {
+        if (NtSuspendProcess(Handle) != 0) return false;
+        try
+        {
+            if (!VirtualProtectEx(Handle, addr, (nuint)data.Length, 0x40, out var old)) return false;
+            bool ok = WriteBytes(addr, data);
+            VirtualProtectEx(Handle, addr, (nuint)data.Length, old, out _);
+            FlushInstructionCache(Handle, addr, (nuint)data.Length);
+            return ok;
+        }
+        finally { NtResumeProcess(Handle); }
+    }
+
+    /// <summary>Executable memory within ±2 GB of <paramref name="near"/> (reachable by a rel32 jump).</summary>
+    public ulong AllocNear(ulong near, int size)
+    {
+        const ulong Gran = 0x10000, Range = 0x7000_0000;
+        for (ulong d = Gran; d < Range; d += Gran)
+            foreach (var a in new[] { (near & ~(Gran - 1)) - d, (near & ~(Gran - 1)) + d })
+            {
+                if (Query(a) is not { State: 0x10000 }) continue;   // MEM_FREE
+                ulong r = VirtualAllocEx(Handle, a, (nuint)size, 0x3000, 0x40);
+                if (r != 0) return r;
+            }
+        return 0;
+    }
+
+    public void Free(ulong addr) { if (addr != 0) VirtualFreeEx(Handle, addr, 0, 0x8000); }
 
     public void Dispose() => CloseHandle(Handle);
 }

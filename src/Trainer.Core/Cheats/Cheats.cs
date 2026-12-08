@@ -16,8 +16,10 @@ public sealed class LifeCheat : Cheat
     public override string Name => "Vie illimitée";
     public override string Description => "Les cœurs de Link sont maintenus pleins : chaque dégât est annulé aussitôt. Le nombre de réceptacles n'est jamais modifié.";
     public override Proof Proof => Proof.Verified;
-    public override string ProofText => "Testé : rocher de la Forêt Kokiri, vie 12 → 11 rétablie à 12, HUD à 3 cœurs pleins.";
-    public LifeCheat() { Mechanism = "Valeur réelle des cœurs (objet lié « PlayerStatus.Life », retrouvé par son hash) maintenue égale à « PlayerStatus.MaxLife »"; }
+    public override string ProofText => "Testé : rocher de la Forêt Kokiri, 10 coups annulés, vie réelle restée à 12 (relevé toutes les 0,5 ms), HUD toujours plein.";
+    public LifeCheat() { Mechanism = "Écriture des cœurs de Link (objet lié « PlayerStatus.Life », retrouvé par son hash) bloquée quand elle les ferait baisser ; valeur maintenue au maximum en secours"; }
+
+    public override void Restore(CheatContext? c) => c?.Blocker.Release(c.Log);
 
     public override (bool ok, string info) Probe(CheatContext c)
     {
@@ -33,14 +35,18 @@ public sealed class LifeCheat : Cheat
         int gl = c.Gd.ReadInt(le), gm = c.Gd.ReadInt(me);
         if (!c.Life.Validate(gl, gm))
         {
+            c.Blocker.ClearTarget();
             c.Life.RequestScan(() => c.Gd.IsValid ? (c.Gd.ReadInt(le), c.Gd.ReadInt(me)) : null, c.Log);
             SetState(CheatState.Waiting, c.Life.Scanning ? "Recherche des cœurs de Link en mémoire…" : "En attente du joueur (menu, chargement ou cinématique).");
             return;
         }
         int max = c.Mem.Read<int>(c.Life.MaxHost);
         if (max <= 0) { SetState(CheatState.Waiting, "Maximum de vie non valide."); return; }
+        bool blocked = c.Blocker.Want(c.Life.LifeHost, c.Log);
         c.Holds.WantInt(c.Life.LifeHost, max);
-        SetState(CheatState.Active, $"Cœurs maintenus à {max / 4.0:0.##} / {max / 4.0:0.##}");
+        SetState(CheatState.Active, blocked ? $"Dégâts bloqués à la source — cœurs fixes à {max / 4.0:0.##} / {max / 4.0:0.##} · {c.Blocker.Blocked} coup(s) annulé(s)"
+            : c.Blocker.Busy ? $"Cœurs maintenus à {max / 4.0:0.##} / {max / 4.0:0.##} — installation du blocage des dégâts…"
+            : $"Cœurs maintenus à {max / 4.0:0.##} / {max / 4.0:0.##} (correction en quelques ms ; blocage à la source indisponible : {c.Blocker.LastError})");
     }
 }
 

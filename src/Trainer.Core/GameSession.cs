@@ -29,6 +29,7 @@ public sealed class GameSession : IDisposable
     GuestSpace? _guest;
     GameData? _gd;
     LifeLocator? _life;
+    DamageBlocker? _blocker;
     ValueHolds? _holds;
     readonly HashSet<string> _activeLastTick = new();
     DateTime _nextAttach = DateTime.MinValue, _nextProbe = DateTime.MinValue;
@@ -84,6 +85,7 @@ public sealed class GameSession : IDisposable
         try
         {
             mem = new ProcessMemory(p);
+            mem.LoadMainImage(p);
             var v = LongshotInstall.Read(mem.ExePath);
             Emit($"Jeu détecté — processus {p.ProcessName} {p.Id} : {mem.ExePath}");
             Emit($"Version : Longshot {v.Longshot} ({v.Source}), traducteur {v.TranslatorStamp}, jeu {v.TitleId} v{v.GameVersion}, image {v.ImageSha}…");
@@ -107,6 +109,8 @@ public sealed class GameSession : IDisposable
             {
                 _mem = mem; _guest = guest; _gd = gd; Version = v;
                 _life = new LifeLocator(guest);
+                string gk = "lifeguard|" + v.CacheKey;
+                _blocker = new DamageBlocker(mem, () => LoadCache().TryGetValue(gk, out var r) ? r : null, r => { var cc = LoadCache(); cc[gk] = r; SaveCache(cc); });
                 _holds = new ValueHolds(mem);
                 _gdWasValid = true; _invalidTicks = 0; _nextProbe = DateTime.MinValue;
                 Engine = $"Switch émulée base 0x{guest.Base:X} · GameData main+0x{off:X} · entrées résolues par hash de nom (MurmurHash3)";
@@ -140,7 +144,7 @@ public sealed class GameSession : IDisposable
         {
             foreach (var c in Cheats) { c.Reset(); c.MarkOff(); c.Compatible = null; c.Compatibility = ""; }
             _holds?.Forget();
-            _mem?.Dispose(); _mem = null; _guest = null; _gd = null; _life = null; _holds = null; Version = null; _activeLastTick.Clear();
+            _mem?.Dispose(); _mem = null; _guest = null; _gd = null; _life = null; _blocker = null; _holds = null; Version = null; _activeLastTick.Clear();
             Where = ""; Engine = "";
         }
         SetState(ConnectionState.NotRunning, why);
@@ -148,7 +152,7 @@ public sealed class GameSession : IDisposable
 
     void SetState(ConnectionState s, string text) { State = s; StateText = text; }
 
-    CheatContext Ctx() => new() { Guest = _guest!, Gd = _gd!, Life = _life!, Holds = _holds!, Log = Emit };
+    CheatContext Ctx() => new() { Guest = _guest!, Gd = _gd!, Life = _life!, Blocker = _blocker!, Holds = _holds!, Log = Emit };
 
     // ------------------------------------------------------------------ loop
     bool TickCheats()
@@ -168,7 +172,7 @@ public sealed class GameSession : IDisposable
                     var gd = GameData.Locate(_guest!, _gd.SlotGuest - _guest!.Main.Start, Emit);
                     if (gd != null) { _gd = gd; _invalidTicks = 0; } else _invalidTicks = 0;
                 }
-                _holds!.Forget(); _life!.Forget();
+                _holds!.Forget(); _life!.Forget(); _blocker!.ClearTarget();
                 foreach (var c in Cheats) if (c.Enabled && !c.IsPlanned) c.SetState(CheatState.Waiting, "En attente des données du jeu (chargement)…");
                 Where = "Chargement / écran titre";
                 SetState(ConnectionState.Connected, "Connecté à Ocarina of Time — chargement");
@@ -235,6 +239,7 @@ public sealed class GameSession : IDisposable
                 var ctx = Ctx();
                 foreach (var c in Cheats) if (_activeLastTick.Contains(c.Id)) try { c.Restore(ctx); } catch { }
                 try { if (_gd.Refresh()) _holds?.ReleaseAll(); } catch { }
+                try { _blocker?.Release(null); } catch { }
             }
             _mem?.Dispose();
         }
