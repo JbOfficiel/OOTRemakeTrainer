@@ -1,0 +1,215 @@
+using Trainer.Core.Longshot;
+
+namespace Trainer.Core.Cheats;
+
+/// <summary>Unnamed GameData entries (their names are not stored in the game): identified by hash, next to the
+/// PlayerStatus entries, and checked against the container the player owns. They hold the current capacities.</summary>
+static class Caps
+{
+    public const uint Arrow = 0x418DB791, Bomb = 0xE753508B, Nut = 0x735B00F7, Seed = 0xAE8CC742, Stick = 0x457616B0, Rupee = 0xE0010A50;
+}
+
+// ===================================================================== Vie
+public sealed class LifeCheat : Cheat
+{
+    public override string Kind => "life";
+    public override string Name => "Vie illimitée";
+    public override string Description => "Les cœurs de Link sont maintenus pleins : chaque dégât est annulé aussitôt. Le nombre de réceptacles n'est jamais modifié.";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé : rocher de la Forêt Kokiri, vie 12 → 11 rétablie à 12, HUD à 3 cœurs pleins.";
+    public LifeCheat() { Mechanism = "Valeur réelle des cœurs (objet lié « PlayerStatus.Life », retrouvé par son hash) maintenue égale à « PlayerStatus.MaxLife »"; }
+
+    public override (bool ok, string info) Probe(CheatContext c)
+    {
+        var max = c.Int("PlayerStatus.MaxLife");
+        if (max == null) return (false, "entrée PlayerStatus.MaxLife absente");
+        return c.Life.Holder != 0 ? (true, "porteur de vie localisé") : (true, c.Life.Scanning ? "recherche du porteur de vie…" : "porteur de vie localisé à l'activation");
+    }
+
+    public override void Tick(CheatContext c)
+    {
+        var le = c.Int("PlayerStatus.Life"); var me = c.Int("PlayerStatus.MaxLife");
+        if (le == null || me == null) { SetState(CheatState.Unsupported, "Entrées de vie introuvables dans cette version du jeu."); return; }
+        int gl = c.Gd.ReadInt(le), gm = c.Gd.ReadInt(me);
+        if (!c.Life.Validate(gl, gm))
+        {
+            c.Life.RequestScan(() => c.Gd.IsValid ? (c.Gd.ReadInt(le), c.Gd.ReadInt(me)) : null, c.Log);
+            SetState(CheatState.Waiting, c.Life.Scanning ? "Recherche des cœurs de Link en mémoire…" : "En attente du joueur (menu, chargement ou cinématique).");
+            return;
+        }
+        int max = c.Mem.Read<int>(c.Life.MaxHost);
+        if (max <= 0) { SetState(CheatState.Waiting, "Maximum de vie non valide."); return; }
+        c.Holds.WantInt(c.Life.LifeHost, max);
+        SetState(CheatState.Active, $"Cœurs maintenus à {max / 4.0:0.##} / {max / 4.0:0.##}");
+    }
+}
+
+// ===================================================================== Rubis
+public sealed class RupeeCheat : Cheat
+{
+    public override string Kind => "rupees";
+    public override string Name => "Rubis illimités";
+    public override string Description => "Les rubis restent au maximum de la bourse actuelle (agrandissements de bourse pris en compte automatiquement).";
+    public override string Category => "Inventaire";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé : écriture de « PlayerStatus.CurrentRupee » conservée par le jeu et affichée.";
+    public RupeeCheat() { Mechanism = "GameData « PlayerStatus.CurrentRupee » = capacité de bourse courante (entrée de capacité du jeu)"; }
+
+    static readonly (string name, int cap)[] Wallets = { ("PouchData.Item_Wallet_Small.StockNum", 0), ("PouchData.Item_Wallet_Medium.StockNum", 0), ("PouchData.Item_Wallet_Large.StockNum", 0) };
+
+    public override (bool ok, string info) Probe(CheatContext c)
+    {
+        var r = c.Int("PlayerStatus.CurrentRupee"); var cap = c.Int("(capacité bourse)", Caps.Rupee);
+        if (r == null || cap == null) return (false, "entrées rubis/capacité absentes");
+        return (true, $"bourse {c.Gd.ReadInt(cap)}");
+    }
+
+    public override void Tick(CheatContext c)
+    {
+        var r = c.Int("PlayerStatus.CurrentRupee"); var capE = c.Int("(capacité bourse)", Caps.Rupee);
+        if (r == null || capE == null) { SetState(CheatState.Unsupported, "Entrées de rubis introuvables dans cette version du jeu."); return; }
+        int cap = c.Gd.ReadInt(capE);
+        bool hasWallet = Wallets.Any(w => c.Int(w.name) is { } e && c.Gd.ReadInt(e) > 0);
+        if (cap <= 0 || cap > 99999 || !hasWallet) { SetState(CheatState.Waiting, "Aucune bourse valide détectée (menu ou chargement ?)."); return; }
+        c.Holds.WantInt(r.ValueHost, cap);
+        SetState(CheatState.Active, $"Rubis maintenus à {cap} (capacité de la bourse)");
+    }
+}
+
+// ===================================================================== Magie
+public sealed class MagicCheat : Cheat
+{
+    public override string Kind => "magic";
+    public override string Name => "Magie illimitée";
+    public override string Description => "La jauge de magie reste pleine. Rien ne se passe tant que Link n'a pas obtenu la magie (elle n'est jamais débloquée en avance).";
+    public override string ProofText => "Non testé : la sauvegarde de test n'a pas encore la magie.";
+    public MagicCheat() { Mechanism = "GameData « PlayerStatus.MP » = « PlayerStatus.MPMax », seulement si MPMax > 0"; }
+
+    public override (bool ok, string info) Probe(CheatContext c)
+    {
+        var mp = c.Int("PlayerStatus.MP"); var mx = c.Int("PlayerStatus.MPMax");
+        if (mp == null || mx == null) return (false, "entrées de magie absentes");
+        int m = c.Gd.ReadInt(mx);
+        return (true, m > 0 ? $"jauge {m}" : "magie pas encore obtenue");
+    }
+
+    public override void Tick(CheatContext c)
+    {
+        var mp = c.Int("PlayerStatus.MP"); var mx = c.Int("PlayerStatus.MPMax");
+        if (mp == null || mx == null) { SetState(CheatState.Unsupported, "Entrées de magie introuvables dans cette version du jeu."); return; }
+        int m = c.Gd.ReadInt(mx);
+        if (m <= 0 || m > 1000) { SetState(CheatState.Waiting, "Link n'a pas encore la magie : rien n'est modifié."); return; }
+        c.Holds.WantInt(mp.ValueHost, m);
+        SetState(CheatState.Active, $"Magie maintenue à {m}");
+    }
+}
+
+// ===================================================================== Munitions
+public sealed class AmmoCheat : Cheat
+{
+    public override string Kind => "ammo";
+    public override string Name => "Munitions illimitées";
+    public override string Description => "Flèches, bombes, graines, bombchus, bâtons et noix Mojo restent au maximum du sac ou carquois actuel. Un objet que Link ne possède pas n'est jamais débloqué.";
+    public override string Category => "Inventaire";
+    public override string ProofText => "Testé : noix Mojo (19 → capacité 20) et bâtons. Bombes, flèches, graines et bombchus pas encore obtenus dans la sauvegarde de test.";
+    public AmmoCheat() { Mechanism = "GameData « PouchData.Item_*.StockNum » = capacité courante du jeu, uniquement si le contenant est possédé"; }
+
+    sealed record Ammo(string Label, string Stock, uint Cap, string[] Containers);
+    static readonly Ammo[] List =
+    {
+        new("bâtons", "PouchData.Item_DekuStick.StockNum", Caps.Stick, new[] { "PouchData.Item_StickBag_Small.StockNum", "PouchData.Item_StickBag_Medium.StockNum", "PouchData.Item_StickBag_Large.StockNum" }),
+        new("noix", "PouchData.Item_DekuNut.StockNum", Caps.Nut, new[] { "PouchData.Item_NutBag_Small.StockNum", "PouchData.Item_NutBag_Medium.StockNum", "PouchData.Item_NutBag_Large.StockNum" }),
+        new("graines", "PouchData.Item_DekuSeed.StockNum", Caps.Seed, new[] { "PouchData.Item_BulletBag_Small.StockNum", "PouchData.Item_BulletBag_Medium.StockNum", "PouchData.Item_BulletBag_Large.StockNum" }),
+        new("flèches", "PouchData.Item_Arrow_Normal.StockNum", Caps.Arrow, new[] { "PouchData.Item_Quiver_Small.StockNum", "PouchData.Item_Quiver_Medium.StockNum", "PouchData.Item_Quiver_Large.StockNum" }),
+        new("bombes", "PouchData.Item_Bomb.StockNum", Caps.Bomb, new[] { "PouchData.Item_BombBag_Small.StockNum", "PouchData.Item_BombBag_Medium.StockNum", "PouchData.Item_BombBag_Large.StockNum" }),
+    };
+    const string Chu = "PouchData.Item_Bombchu.StockNum";
+    const int ChuMax = 50;
+    bool _chuOwned;
+
+    public override void Reset() => _chuOwned = false;
+
+    public override (bool ok, string info) Probe(CheatContext c)
+    {
+        int found = List.Count(a => c.Int(a.Stock) != null && c.Int("(capacité)", a.Cap) != null);
+        return found == List.Length && c.Int(Chu) != null ? (true, "6 munitions résolues") : (found > 0, $"{found}/{List.Length + 1} munitions résolues");
+    }
+
+    public override void Tick(CheatContext c)
+    {
+        var held = new List<string>(); var missing = new List<string>();
+        foreach (var a in List)
+        {
+            var s = c.Int(a.Stock); var ce = c.Int("(capacité " + a.Label + ")", a.Cap);
+            if (s == null || ce == null) { missing.Add(a.Label); continue; }
+            int cap = c.Gd.ReadInt(ce);
+            bool owned = a.Containers.Any(n => c.Int(n) is { } e && c.Gd.ReadInt(e) > 0);
+            if (!owned || cap <= 0 || cap > 999) continue;           // never unlock an item the player doesn't have
+            c.Holds.WantInt(s.ValueHost, cap);
+            held.Add($"{a.Label} {cap}");
+        }
+        var chu = c.Int(Chu);
+        if (chu != null)
+        {
+            int v = c.Gd.ReadInt(chu);
+            if (v > 0) _chuOwned = true;
+            if (c.Bool("IsGet.Item_Bombchu") is { } g && c.Gd.ReadBool(g)) _chuOwned = true;
+            if (_chuOwned) { c.Holds.WantInt(chu.ValueHost, ChuMax); held.Add($"bombchus {ChuMax}"); }
+        }
+        else missing.Add("bombchus");
+        if (held.Count == 0) SetState(missing.Count == List.Length + 1 ? CheatState.Unsupported : CheatState.Waiting, missing.Count > 0 ? "Entrées introuvables : " + string.Join(", ", missing) : "Aucune munition possédée pour l'instant.");
+        else SetState(CheatState.Active, "Maintenu : " + string.Join(", ", held) + (missing.Count > 0 ? " · introuvable : " + string.Join(", ", missing) : ""));
+    }
+}
+
+// ===================================================================== Skulltulas
+public sealed class SkulltulaCheat : Cheat
+{
+    public override string Kind => "skulltulas";
+    public override string Name => "100 Skulltulas d'or";
+    public override string Description => "Le compteur de Skulltulas d'or passe à 100 : les récompenses de la Maison des Skulltulas (Cocorico) se réclament normalement auprès de la famille. Le compteur d'origine est rendu à la désactivation.";
+    public override string Category => "Progression";
+    public override string ProofText => "Compteur vérifié dans l'écran Statut ; récompenses non testées.";
+    public SkulltulaCheat() { Mechanism = "GameData « PouchData.Item_Token_Gold.StockNum » = 100 (valeur d'origine restaurée à l'arrêt)"; }
+
+    public override (bool ok, string info) Probe(CheatContext c) => c.Int("PouchData.Item_Token_Gold.StockNum") is { } e ? (true, $"{c.Gd.ReadInt(e)} jetons") : (false, "compteur de jetons absent");
+
+    public override void Tick(CheatContext c)
+    {
+        var e = c.Int("PouchData.Item_Token_Gold.StockNum");
+        if (e == null) { SetState(CheatState.Unsupported, "Compteur de Skulltulas introuvable dans cette version du jeu."); return; }
+        int v = c.Gd.ReadInt(e);
+        if (v < 0 || v > 1000) { SetState(CheatState.Waiting, "Valeur du compteur non valide (chargement ?)."); return; }
+        c.Holds.WantInt(e.ValueHost, 100, restore: true);
+        SetState(CheatState.Active, "Compteur de Skulltulas d'or à 100");
+    }
+}
+
+// ===================================================================== Chronos
+public sealed class TimerCheat : Cheat
+{
+    public override string Kind => "timers";
+    public override string Name => "Temps illimité";
+    public override string Description => "Les comptes à rebours des mini-jeux et épreuves chronométrées s'arrêtent. Les chronos qui comptent vers le haut (records), l'horloge du jeu et les animations ne sont pas touchés.";
+    public override string Category => "Monde";
+    public override string ProofText => "Non testé : aucun mini-jeu chronométré accessible dans la sauvegarde de test.";
+    public TimerCheat() { Mechanism = "GameData « MiniGame_TimerValue » figé tant que « MiniGame_IsTimerCountDown » et « MiniGame_IsTimerCounting » sont vrais"; }
+
+    float? _frozen;
+    public override void Reset() => _frozen = null;
+
+    public override (bool ok, string info) Probe(CheatContext c)
+        => c.Float("MiniGame_TimerValue") != null && c.Bool("MiniGame_IsTimerCountDown") != null && c.Bool("MiniGame_IsTimerCounting") != null ? (true, "chrono de mini-jeu résolu") : (false, "entrées de chrono absentes");
+
+    public override void Tick(CheatContext c)
+    {
+        var val = c.Float("MiniGame_TimerValue"); var down = c.Bool("MiniGame_IsTimerCountDown"); var run = c.Bool("MiniGame_IsTimerCounting");
+        if (val == null || down == null || run == null) { SetState(CheatState.Unsupported, "Entrées de chrono introuvables dans cette version du jeu."); return; }
+        if (!c.Gd.ReadBool(down) || !c.Gd.ReadBool(run)) { _frozen = null; SetState(CheatState.Waiting, "Aucun compte à rebours en cours."); return; }
+        float v = c.Gd.ReadFloat(val);
+        if (float.IsNaN(v) || v < 0 || v > 36000) { SetState(CheatState.Waiting, "Valeur de chrono non valide."); return; }
+        _frozen ??= v;
+        c.Holds.WantFloat(val.ValueHost, _frozen.Value);
+        SetState(CheatState.Active, $"Compte à rebours figé à {_frozen.Value:0.0}");
+    }
+}

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Trainer.Core\Trainer.Core.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>OOTRemakeTrainer</AssemblyName>
+    <RootNamespace>OOTRemakeTrainer</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>OOTRemakeTrainer</Product>
+    <Company>Trainer personnel</Company>
+    <Description>Trainer pour The Legend of Zelda: Ocarina of Time (remake Switch 2) sur la recompilation Longshot</Description>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <ApplicationIcon></ApplicationIcon>
+  </PropertyGroup>
+</Project>

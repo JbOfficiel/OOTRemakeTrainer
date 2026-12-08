@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OOTRemakeTrainer/OOTRemakeTrainer.csproj" />
+    <Project Path="src/Trainer.Core/Trainer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ReleaseTool/ReleaseTool.csproj" />
+  </Folder>
+</Solution>

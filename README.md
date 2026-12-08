@@ -1,0 +1,43 @@
+# OOTRemakeTrainer
+
+Trainer externe pour **The Legend of Zelda: Ocarina of Time (remake Switch 2)** joué sur PC avec la recompilation native
+**[Longshot](https://longshotrecomp.com/)**. Aucun Cheat Engine, aucun mod Longshot, aucun fichier Atmosphère : le trainer lit
+et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de Longshot ni les sauvegardes sur le disque.
+
+## Fonctionnement
+
+- Détection automatique du processus `longshot-game.exe`, de la version de Longshot (`longshot_version.txt`, `longshot_build.json`)
+  et du jeu (identifiant de titre et version lus dans le nom du fichier `.nup`).
+- Localisation de l'espace mémoire de la Switch émulée et des modules du jeu à partir de leurs en-têtes `MOD0`.
+- Les valeurs du jeu sont lues dans le gestionnaire **GameData** du jeu, en résolvant chaque entrée par le
+  **hash MurmurHash3 de son nom**, comme le fait le jeu lui-même. Une mise à jour de Longshot ou du jeu qui déplace les données
+  ne casse donc pas le trainer. Le pointeur du gestionnaire est validé structurellement, recherché automatiquement s'il a
+  bougé, et mis en cache par version.
+- Les vrais cœurs de Link sont retrouvés en mémoire par les hash des noms `PlayerStatus.Life` et `PlayerStatus.MaxLife`.
+- Toute valeur est validée avant écriture. Un cheat dont les données ne se résolvent pas est affiché « incompatible » et n'écrit rien.
+- Reconnexion automatique, pause pendant les chargements, préférences et raccourcis sauvegardés, journal de diagnostic,
+  mises à jour automatiques signées (ECDSA P-256 + SHA-256, retour arrière automatique en cas d'échec).
+
+## Cheats
+
+| Cheat | État | Preuve |
+|---|---|---|
+| Vie illimitée | ✅ vérifié en jeu | Rocher de la Forêt Kokiri : 12 → 11 rétabli à 12 en moins de 10 ms, HUD plein |
+| Rubis illimités | ✅ vérifié en jeu | Rubis maintenus à la capacité de la bourse (200), affichés dans le menu |
+| Munitions illimitées | ⚠️ partiellement vérifié | Noix 19 → 20/20 et bâtons 10 vérifiés dans le menu ; bombes, flèches, graines et bombchus non testés |
+| Magie illimitée | ⚠️ non vérifié | La sauvegarde de test n'a pas encore la magie |
+| 100 Skulltulas d'or | ⚠️ non vérifié | Compteur à 100 et restauration vérifiés en mémoire ; affichage et récompenses non testés |
+| Temps illimité | ⚠️ non vérifié | Aucun mini-jeu chronométré accessible pendant les tests |
+| Carottes d'Epona illimitées | ⛔ non disponible | Compteur non localisé (pas de donnée GameData) ; non activable |
+
+Aucun cheat ne débloque d'objet, de réceptacle ou de capacité que Link ne possède pas.
+Longshot n'a pas de mode multijoueur : le trainer est exclusivement solo.
+
+## Raccourcis par défaut
+
+`Ctrl+F1` vie · `Ctrl+F2` magie · `Ctrl+F3` rubis · `Ctrl+F4` munitions · `Ctrl+F5` Skulltulas · `Ctrl+F6` chronos · `Ctrl+F12` tout désactiver.
+Ils sont modifiables dans l'interface.
+
+## Compilation
+
+.NET 10 SDK : `dotnet publish src/OOTRemakeTrainer -c Release` (exécutable unique, autonome, win-x64).
