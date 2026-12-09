@@ -117,7 +117,7 @@ public sealed class AmmoCheat : Cheat
     public override string Name => "Munitions illimitées";
     public override string Description => "Flèches, bombes, graines, bombchus, bâtons et noix Mojo restent au maximum du sac ou carquois actuel. Un objet que Link ne possède pas n'est jamais débloqué.";
     public override string Category => "Inventaire";
-    public override string ProofText => "Testé : noix Mojo (19 → capacité 20) et bâtons. Bombes, flèches, graines et bombchus pas encore obtenus dans la sauvegarde de test.";
+    public override string ProofText => "Testé : noix Mojo (capacité 20), bâtons (10) et graines du lance-pierre (30, sac de graines). Bombes, flèches et bombchus pas encore obtenus.";
     public AmmoCheat() { Mechanism = "GameData « PouchData.Item_*.StockNum » = capacité courante du jeu, uniquement si le contenant est possédé"; }
 
     sealed record Ammo(string Label, string Stock, uint Cap, string[] Containers);
@@ -175,19 +175,42 @@ public sealed class SkulltulaCheat : Cheat
     public override string Name => "100 Skulltulas d'or";
     public override string Description => "Le compteur de Skulltulas d'or passe à 100 : les récompenses de la Maison des Skulltulas (Cocorico) se réclament normalement auprès de la famille. Le compteur d'origine est rendu à la désactivation.";
     public override string Category => "Progression";
-    public override string ProofText => "Compteur vérifié dans l'écran Statut ; récompenses non testées.";
-    public SkulltulaCheat() { Mechanism = "GameData « PouchData.Item_Token_Gold.StockNum » = 100 (valeur d'origine restaurée à l'arrêt)"; }
+    public override string ProofText => "Testé : compteur à 100 et Skulltula d'or affichée « 100 » dans l'écran Collection ; récompenses non testées.";
+    public SkulltulaCheat() { Mechanism = "GameData « PouchData.Item_Token_Gold.StockNum » = 100 et « IsGet.Item_Token_Gold » vrai (affichage dans Collection) ; état d'origine rendu à l'arrêt, Skulltulas ramassées entre-temps comprises"; }
 
-    public override (bool ok, string info) Probe(CheatContext c) => c.Int("PouchData.Item_Token_Gold.StockNum") is { } e ? (true, $"{c.Gd.ReadInt(e)} jetons") : (false, "compteur de jetons absent");
+    const string Stock = "PouchData.Item_Token_Gold.StockNum", Got = "IsGet.Item_Token_Gold";
+    int? _orig; bool _origGot; int _picked;
+
+    public override void Reset() { _orig = null; _picked = 0; }
+
+    public override (bool ok, string info) Probe(CheatContext c)
+        => c.Int(Stock) is { } e && c.Bool(Got) != null ? (true, $"{c.Gd.ReadInt(e)} jetons") : (false, "compteur de jetons absent");
 
     public override void Tick(CheatContext c)
     {
-        var e = c.Int("PouchData.Item_Token_Gold.StockNum");
-        if (e == null) { SetState(CheatState.Unsupported, "Compteur de Skulltulas introuvable dans cette version du jeu."); return; }
+        var e = c.Int(Stock); var g = c.Bool(Got);
+        if (e == null || g == null) { SetState(CheatState.Unsupported, "Compteur de Skulltulas introuvable dans cette version du jeu."); return; }
         int v = c.Gd.ReadInt(e);
         if (v < 0 || v > 1000) { SetState(CheatState.Waiting, "Valeur du compteur non valide (chargement ?)."); return; }
-        c.Holds.WantInt(e.ValueHost, 100, restore: true);
-        SetState(CheatState.Active, "Compteur de Skulltulas d'or à 100");
+        if (_orig == null) { _orig = v; _origGot = c.Gd.ReadBool(g); _picked = 0; }
+        else if (v > 100) _picked += v - 100;           // the game added a real token on top of the held 100
+        c.Holds.WantInt(e.ValueHost, 100);
+        c.Holds.Want(g.ValueHost, new byte[] { 1 }, false);
+        SetState(CheatState.Active, "Compteur de Skulltulas d'or à 100" + (_picked > 0 ? $" · {_picked} vraie(s) ramassée(s), conservée(s) à l'arrêt" : ""));
+    }
+
+    public override void Restore(CheatContext? c)
+    {
+        if (c == null || _orig == null) return;
+        var e = c.Int(Stock); var g = c.Bool(Got);
+        if (e != null && c.Gd.ReadInt(e) == 100)
+        {
+            int back = Math.Min(100, _orig.Value + _picked);
+            c.Mem.WriteBytes(e.ValueHost, BitConverter.GetBytes(back));
+            if (g != null) c.Mem.WriteBytes(g.ValueHost, new byte[] { (byte)(_origGot || back > 0 ? 1 : 0) });
+            c.Log($"100 Skulltulas d'or : compteur rendu à {back}" + (_picked > 0 ? $" ({_orig} d'origine + {_picked} ramassée(s))" : ""));
+        }
+        _orig = null; _picked = 0;
     }
 }
 
