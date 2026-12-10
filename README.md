@@ -32,7 +32,7 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
 | Munitions illimitées | ⚠️ partiellement vérifié | Noix 19 → 20/20 et bâtons 10 vérifiés dans le menu ; bombes, flèches, graines et bombchus non testés |
 | Magie illimitée | ⚠️ non vérifié | La sauvegarde de test n'a pas encore la magie |
 | 100 Skulltulas d'or | ⚠️ non vérifié | Compteur à 100 et restauration vérifiés en mémoire ; affichage et récompenses non testés |
-| Temps illimité | ⚠️ non vérifié | Aucun mini-jeu chronométré accessible pendant les tests |
+| Temps illimité | ✅ vérifié en jeu | Mini-jeu des cocottes : chrono figé, sans mod Longshot |
 | Carottes d'Epona illimitées | ⛔ non disponible | Compteur non localisé (pas de donnée GameData) ; non activable |
 
 Aucun cheat ne débloque d'objet, de réceptacle ou de capacité que Link ne possède pas.

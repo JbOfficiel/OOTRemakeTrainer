@@ -223,7 +223,8 @@ public sealed class TimerCheat : Cheat
     public override string Name => "Temps illimité";
     public override string Description => "Les comptes à rebours des mini-jeux et épreuves chronométrées s'arrêtent. Les chronos qui comptent vers le haut (records), l'horloge du jeu et les animations ne sont pas touchés.";
     public override string Category => "Monde";
-    public override string ProofText => "Non testé : aucun mini-jeu chronométré accessible dans la sauvegarde de test.";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé en jeu : chrono du mini-jeu des cocottes figé, sans aucun mod Longshot chargé.";
     public TimerCheat() { Mechanism = "GameData « MiniGame_TimerValue » figé tant que « MiniGame_IsTimerCountDown » et « MiniGame_IsTimerCounting » sont vrais"; }
 
     float? _frozen;
