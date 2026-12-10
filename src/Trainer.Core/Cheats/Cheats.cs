@@ -117,7 +117,7 @@ public sealed class AmmoCheat : Cheat
     public override string Name => "Munitions illimitées";
     public override string Description => "Flèches, bombes, graines, bombchus, bâtons et noix Mojo restent au maximum du sac ou carquois actuel. Un objet que Link ne possède pas n'est jamais débloqué.";
     public override string Category => "Inventaire";
-    public override string ProofText => "Testé en jeu : noix Mojo (20), bâtons (10), graines du lance-pierre (30) et missiles teigneux (50, après consommation). Bombes et flèches pas encore obtenues.";
+    public override string ProofText => "Testé en jeu : noix Mojo (20), bâtons (10), graines du lance-pierre (30), bombes et missiles teigneux (50, après consommation). Flèches pas encore obtenues.";
     public AmmoCheat() { Mechanism = "GameData « PouchData.Item_*.StockNum » = capacité courante du jeu, uniquement si le contenant est possédé"; }
 
     sealed record Ammo(string Label, string Stock, uint Cap, string[] Containers);
