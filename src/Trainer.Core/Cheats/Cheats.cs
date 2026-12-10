@@ -192,7 +192,9 @@ public sealed class SkulltulaCheat : Cheat
         if (e == null || g == null) { SetState(CheatState.Unsupported, "Compteur de Skulltulas introuvable dans cette version du jeu."); return; }
         int v = c.Gd.ReadInt(e);
         if (v < 0 || v > 1000) { SetState(CheatState.Waiting, "Valeur du compteur non valide (chargement ?)."); return; }
-        if (_orig == null) { _orig = v; _origGot = c.Gd.ReadBool(g); _picked = 0; }
+        // While the cheat holds 100, only the game itself can put back a lower value: a save being loaded (or the title
+        // screen's blank data being replaced). That value is the player's real count, so it becomes the one given back.
+        if (_orig == null || v < 100) { _orig = v; _origGot = c.Gd.ReadBool(g); _picked = 0; }
         else if (v > 100) _picked += v - 100;           // the game added a real token on top of the held 100
         c.Holds.WantInt(e.ValueHost, 100);
         c.Holds.Want(g.ValueHost, new byte[] { 1 }, false);
