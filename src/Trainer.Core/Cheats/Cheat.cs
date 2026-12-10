@@ -15,6 +15,7 @@ public sealed class CheatContext
     public required GameData Gd { get; init; }
     public required LifeLocator Life { get; init; }
     public required DamageBlocker Blocker { get; init; }
+    public required MagicLocator Magic { get; init; }
     public required ValueHolds Holds { get; init; }
     public required Action<string> Log { get; init; }
     public ProcessMemory Mem => Guest.Mem;

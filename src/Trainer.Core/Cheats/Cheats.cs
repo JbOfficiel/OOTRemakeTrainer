@@ -88,8 +88,9 @@ public sealed class MagicCheat : Cheat
     public override string Kind => "magic";
     public override string Name => "Magie illimitée";
     public override string Description => "La jauge de magie reste pleine. Rien ne se passe tant que Link n'a pas obtenu la magie (elle n'est jamais débloquée en avance).";
-    public override string ProofText => "Non testé : la sauvegarde de test n'a pas encore la magie.";
-    public MagicCheat() { Mechanism = "GameData « PlayerStatus.MP » = « PlayerStatus.MPMax », seulement si MPMax > 0"; }
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé en jeu : Feux de Din lancés à la suite, la jauge reste pleine (vraie jauge 240/240).";
+    public MagicCheat() { Mechanism = "Vraie jauge de magie dans l'objet du joueur (bloc repéré par les hash de « PlayerStatus.MP » et « PlayerStatus.MPMax ») maintenue à « PlayerStatus.MPMax », seulement si MPMax > 0"; }
 
     public override (bool ok, string info) Probe(CheatContext c)
     {
@@ -105,7 +106,9 @@ public sealed class MagicCheat : Cheat
         if (mp == null || mx == null) { SetState(CheatState.Unsupported, "Entrées de magie introuvables dans cette version du jeu."); return; }
         int m = c.Gd.ReadInt(mx);
         if (m <= 0 || m > 1000) { SetState(CheatState.Waiting, "Link n'a pas encore la magie : rien n'est modifié."); return; }
-        c.Holds.WantInt(mp.ValueHost, m);
+        // « PlayerStatus.MP » is only a copy rebuilt by the game: the real gauge is in the player object.
+        if (!c.Magic.Validate(m)) { SetState(CheatState.Waiting, "Jauge de magie du joueur pas encore retrouvée (chargement ?) : rien n'est modifié."); return; }
+        c.Holds.WantInt(c.Magic.ValueHost, m);
         SetState(CheatState.Active, $"Magie maintenue à {m}");
     }
 }

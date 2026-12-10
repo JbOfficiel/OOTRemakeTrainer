@@ -30,7 +30,7 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
 | Vie illimitée | ✅ vérifié en jeu | Rocher de la Forêt Kokiri : 10 coups annulés à la source, vie restée à 12 sans la moindre variation, HUD toujours plein |
 | Rubis illimités | ✅ vérifié en jeu | Rubis maintenus à la capacité de la bourse (200), affichés dans le menu |
 | Munitions illimitées | ⚠️ partiellement vérifié | Noix 19 → 20/20 et bâtons 10 vérifiés dans le menu ; bombes, flèches, graines et bombchus non testés |
-| Magie illimitée | ⚠️ non vérifié | La sauvegarde de test n'a pas encore la magie |
+| Magie illimitée | ✅ vérifié en jeu | Feux de Din à la suite : la jauge reste pleine (vraie jauge dans l'objet du joueur) |
 | 100 Skulltulas d'or | ✅ vérifié en jeu | Compteur à 100, affiché dans Collection, récompenses obtenues à la Maison des Skulltulas |
 | Temps illimité | ✅ vérifié en jeu | Mini-jeu des cocottes : chrono figé, sans mod Longshot |
 | Carottes d'Epona illimitées | ⛔ non disponible | Compteur non localisé (pas de donnée GameData) ; non activable |
