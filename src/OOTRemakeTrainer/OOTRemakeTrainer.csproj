@@ -10,7 +10,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>OOTRemakeTrainer</AssemblyName>
     <RootNamespace>OOTRemakeTrainer</RootNamespace>
-    <Version>1.1.4</Version>
+    <Version>1.1.5</Version>
     <Product>OOTRemakeTrainer</Product>
     <Company>Trainer personnel</Company>
     <Description>Trainer pour The Legend of Zelda: Ocarina of Time (remake Switch 2) sur la recompilation Longshot</Description>

@@ -117,7 +117,7 @@ public sealed class AmmoCheat : Cheat
     public override string Name => "Munitions illimitées";
     public override string Description => "Flèches, bombes, graines, bombchus, bâtons et noix Mojo restent au maximum du sac ou carquois actuel. Un objet que Link ne possède pas n'est jamais débloqué.";
     public override string Category => "Inventaire";
-    public override string ProofText => "Testé : noix Mojo (capacité 20), bâtons (10) et graines du lance-pierre (30, sac de graines). Bombes, flèches et bombchus pas encore obtenus.";
+    public override string ProofText => "Testé en jeu : noix Mojo (20), bâtons (10), graines du lance-pierre (30) et missiles teigneux (50, après consommation). Bombes et flèches pas encore obtenues.";
     public AmmoCheat() { Mechanism = "GameData « PouchData.Item_*.StockNum » = capacité courante du jeu, uniquement si le contenant est possédé"; }
 
     sealed record Ammo(string Label, string Stock, uint Cap, string[] Containers);
@@ -175,7 +175,8 @@ public sealed class SkulltulaCheat : Cheat
     public override string Name => "100 Skulltulas d'or";
     public override string Description => "Le compteur de Skulltulas d'or passe à 100 : les récompenses de la Maison des Skulltulas (Cocorico) se réclament normalement auprès de la famille. Le compteur d'origine est rendu à la désactivation.";
     public override string Category => "Progression";
-    public override string ProofText => "Testé : compteur à 100 et Skulltula d'or affichée « 100 » dans l'écran Collection ; récompenses non testées.";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé en jeu : compteur à 100, Skulltula d'or affichée « 100 » dans Collection, récompenses obtenues à la Maison des Skulltulas.";
     public SkulltulaCheat() { Mechanism = "GameData « PouchData.Item_Token_Gold.StockNum » = 100 et « IsGet.Item_Token_Gold » vrai (affichage dans Collection) ; état d'origine rendu à l'arrêt, Skulltulas ramassées entre-temps comprises"; }
 
     const string Stock = "PouchData.Item_Token_Gold.StockNum", Got = "IsGet.Item_Token_Gold";
