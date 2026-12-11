@@ -5,7 +5,9 @@ namespace Trainer.Core.Longshot;
 /// <summary>
 /// Finds Link's real magic value. GameData's « PlayerStatus.MP » is only a copy the game rebuilds from it, so writing the
 /// copy has no lasting effect. The real value sits in the player object, in a block that names its two GameData entries by
-/// hash: { i32 MPMax ; u32 hash("PlayerStatus.MP") ; u32 hash("PlayerStatus.MPMax") ; f32 ; i32 MP }.
+/// hash: { i32 ? ; u32 hash("PlayerStatus.MP") ; u32 hash("PlayerStatus.MPMax") ; f32 ; i32 MP }. The field before the
+/// hashes is not a reliable maximum (240 in one session, 0 in the next), so a block is accepted only when its value equals
+/// GameData's copy, then kept while the same player object is in use.
 /// The player object is reached through a global pointer of the main program; the block is found by its hashes, so the
 /// exact offsets are never assumed.
 /// </summary>
@@ -19,6 +21,7 @@ public sealed class MagicLocator
     ulong _obj; int _blockOff = -1;
     DateTime _nextScan = DateTime.MinValue;
     ulong? _slot;
+    ulong _confirmedObj;
 
     public MagicLocator(GuestSpace g) { _g = g; }
 
@@ -26,7 +29,7 @@ public sealed class MagicLocator
     public ulong ValueHost { get; private set; }
     public string Info { get; private set; } = "";
 
-    public bool Validate(int gdMax)
+    public bool Validate(int gdMp, int gdMax)
     {
         ValueHost = 0;
         foreach (var slot in Slots())
@@ -34,9 +37,13 @@ public sealed class MagicLocator
             if (!_g.Mem.TryRead<ulong>(_g.H(slot), out var ptr) || !_g.InHeap(ptr)) continue;
             if (ptr != _obj || _blockOff < 0) { _obj = ptr; _blockOff = FindBlock(ptr); }
             if (_blockOff < 0) continue;
-            ulong blk = _g.H(ptr) + (ulong)_blockOff;           // points at the MPMax field
-            if (!_g.Mem.TryRead<int>(blk, out var max) || max != gdMax) continue;
-            if (!_g.Mem.TryRead<int>(blk + 0x10, out var mp) || mp < 0 || mp > max) continue;
+            ulong blk = _g.H(ptr) + (ulong)_blockOff;           // start of the block (field before the hashes)
+            if (!_g.Mem.TryRead<int>(blk + 0x10, out var mp) || mp < 0 || mp > gdMax) continue;
+            if (_confirmedObj != ptr)
+            {
+                if (mp != gdMp) continue;                         // first sight: must match the game's own copy
+                _confirmedObj = ptr;
+            }
             _slot = slot;
             ValueHost = blk + 0x10;
             Info = $"objet du joueur 0x{ptr:X}+0x{_blockOff + 0x10:X} (bloc repéré par les hash de « PlayerStatus.MP/MPMax »)";
@@ -83,5 +90,5 @@ public sealed class MagicLocator
         return -1;
     }
 
-    public void Forget() { _obj = 0; _blockOff = -1; ValueHost = 0; }
+    public void Forget() { _obj = 0; _blockOff = -1; ValueHost = 0; _confirmedObj = 0; }
 }

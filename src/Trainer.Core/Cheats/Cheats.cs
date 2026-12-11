@@ -107,7 +107,7 @@ public sealed class MagicCheat : Cheat
         int m = c.Gd.ReadInt(mx);
         if (m <= 0 || m > 1000) { SetState(CheatState.Waiting, "Link n'a pas encore la magie : rien n'est modifié."); return; }
         // « PlayerStatus.MP » is only a copy rebuilt by the game: the real gauge is in the player object.
-        if (!c.Magic.Validate(m)) { SetState(CheatState.Waiting, "Jauge de magie du joueur pas encore retrouvée (chargement ?) : rien n'est modifié."); return; }
+        if (!c.Magic.Validate(c.Gd.ReadInt(mp), m)) { SetState(CheatState.Waiting, "Jauge de magie du joueur pas encore retrouvée (chargement ?) : rien n'est modifié."); return; }
         c.Holds.WantInt(c.Magic.ValueHost, m);
         SetState(CheatState.Active, $"Magie maintenue à {m}");
     }
