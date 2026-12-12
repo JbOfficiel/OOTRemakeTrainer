@@ -31,6 +31,7 @@ public sealed class GameSession : IDisposable
     LifeLocator? _life;
     DamageBlocker? _blocker;
     MagicLocator? _magic;
+    EponaLocator? _epona;
     readonly Dictionary<string, string> _modWarn = new();
     static string FormatVal(byte[] v) => v.Length == 4 ? BitConverter.ToInt32(v).ToString() : Convert.ToHexString(v);
     ValueHolds? _holds;
@@ -122,6 +123,7 @@ public sealed class GameSession : IDisposable
                 _mem = mem; _guest = guest; _gd = gd; Version = v;
                 _life = new LifeLocator(guest);
                 _magic = new MagicLocator(guest);
+                _epona = new EponaLocator(guest);
                 string gk = "lifeguard|" + v.CacheKey;
                 _blocker = new DamageBlocker(mem, () => LoadCache().TryGetValue(gk, out var r) ? r : null, r => { var cc = LoadCache(); cc[gk] = r; SaveCache(cc); });
                 _holds = new ValueHolds(mem);
@@ -163,7 +165,7 @@ public sealed class GameSession : IDisposable
         {
             foreach (var c in Cheats) { c.Reset(); c.MarkOff(); c.Compatible = null; c.Compatibility = ""; }
             _holds?.Forget();
-            _mem?.Dispose(); _mem = null; _guest = null; _gd = null; _life = null; _blocker = null; _magic = null; _holds = null; Version = null; _activeLastTick.Clear();
+            _mem?.Dispose(); _mem = null; _guest = null; _gd = null; _life = null; _blocker = null; _magic = null; _epona = null; _holds = null; Version = null; _activeLastTick.Clear();
             Where = ""; Engine = "";
         }
         SetState(ConnectionState.NotRunning, why);
@@ -171,7 +173,7 @@ public sealed class GameSession : IDisposable
 
     void SetState(ConnectionState s, string text) { State = s; StateText = text; }
 
-    CheatContext Ctx() => new() { Guest = _guest!, Gd = _gd!, Life = _life!, Blocker = _blocker!, Magic = _magic!, Holds = _holds!, Log = Emit };
+    CheatContext Ctx() => new() { Guest = _guest!, Gd = _gd!, Life = _life!, Blocker = _blocker!, Magic = _magic!, Epona = _epona!, Holds = _holds!, Log = Emit };
 
     // ------------------------------------------------------------------ loop
     bool TickCheats()
@@ -191,7 +193,7 @@ public sealed class GameSession : IDisposable
                     var gd = GameData.Locate(_guest!, _gd.SlotGuest - _guest!.Main.Start, Emit);
                     if (gd != null) { _gd = gd; _invalidTicks = 0; } else _invalidTicks = 0;
                 }
-                _holds!.Forget(); _life!.Forget(); _magic!.Forget(); _blocker!.ClearTarget();
+                _holds!.Forget(); _life!.Forget(); _magic!.Forget(); _epona!.Forget(); _blocker!.ClearTarget();
                 foreach (var c in Cheats) if (c.Enabled && !c.IsPlanned) c.SetState(CheatState.Waiting, "En attente des données du jeu (chargement)…");
                 Where = "Chargement / écran titre";
                 SetState(ConnectionState.Connected, "Connecté à Ocarina of Time — chargement");

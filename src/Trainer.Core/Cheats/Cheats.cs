@@ -249,3 +249,28 @@ public sealed class TimerCheat : Cheat
         SetState(CheatState.Active, $"Compte à rebours figé à {_frozen.Value:0.0}");
     }
 }
+
+// ===================================================================== Carottes d'Épona
+public sealed class EponaCheat : Cheat
+{
+    public override string Kind => "epona";
+    public override string Name => "Carottes d'Épona illimitées";
+    public override string Description => "Les carottes (accélérations) d'Épona ne s'épuisent plus. Rien n'est modifié tant que Link ne monte pas un cheval.";
+    public override string Category => "Monde";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé en jeu (plaine d'Hyrule) : compteur maintenu à 6, les six carottes restent affichées après sept accélérations d'affilée.";
+    public EponaCheat() { Mechanism = "Compteur de carottes du composant « cheval » en cours d'utilisation (repéré par sa table virtuelle et celle de son acteur) maintenu à 6"; }
+
+    public override (bool ok, string info) Probe(CheatContext c) => (true, "compteur recherché quand Link est à cheval");
+
+    public override void Tick(CheatContext c)
+    {
+        if (!c.Epona.Validate())
+        {
+            SetState(CheatState.Waiting, c.Epona.Seen > 0 ? "Aucun cheval monté : rien n'est modifié." : "Pas de cheval dans la zone : rien n'est modifié.");
+            return;
+        }
+        c.Holds.Want(c.Epona.CounterHost, new[] { EponaLocator.MaxCarrots }, false);
+        SetState(CheatState.Active, $"Carottes maintenues à {EponaLocator.MaxCarrots}");
+    }
+}
