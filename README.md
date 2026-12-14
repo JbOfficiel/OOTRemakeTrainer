@@ -34,13 +34,14 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
 | 100 Skulltulas d'or | ✅ vérifié en jeu | Compteur à 100, affiché dans Collection, récompenses obtenues à la Maison des Skulltulas |
 | Temps illimité | ✅ vérifié en jeu | Mini-jeu des cocottes et plongée du Domaine Zora : chrono figé, sans mod Longshot |
 | Carottes d'Épona illimitées | ✅ vérifié en jeu | Plaine d'Hyrule : sept accélérations d'affilée, les six carottes restent affichées (compteur du composant « cheval », retrouvé automatiquement) |
+| Invisibilité | ⚠️ partiellement vérifié | Plaine d'Hyrule, Link adulte : les monstres ne voient plus Link et Navi le suit ; gardes du château et dialogues pas encore testés |
 
 Aucun cheat ne débloque d'objet, de réceptacle ou de capacité que Link ne possède pas.
 Longshot n'a pas de mode multijoueur : le trainer est exclusivement solo.
 
 ## Raccourcis par défaut
 
-`Ctrl+F1` vie · `Ctrl+F2` magie · `Ctrl+F3` rubis · `Ctrl+F4` munitions · `Ctrl+F5` Skulltulas · `Ctrl+F6` chronos · `Ctrl+F12` tout désactiver.
+`Ctrl+F1` vie · `Ctrl+F2` magie · `Ctrl+F3` rubis · `Ctrl+F4` munitions · `Ctrl+F5` Skulltulas · `Ctrl+F6` chronos · `Ctrl+F7` Épona · `Ctrl+F8` invisibilité · `Ctrl+F12` tout désactiver.
 Ils sont modifiables dans l'interface.
 
 ## Compilation
@@ -50,7 +51,7 @@ Ils sont modifiables dans l'interface.
 ## Mods Longshot et conflits
 
 - Au démarrage, le trainer lit (sans jamais les modifier) les mods Longshot chargés avec le jeu et signale, sur chaque cheat,
-  un mod qui agit sur le même effet (vie, magie, rubis, munitions, Skulltulas, chronos, Epona). Utilisez l'un ou l'autre.
+  un mod qui agit sur le même effet (vie, magie, rubis, munitions, Skulltulas, chronos, Epona, invisibilité). Utilisez l'un ou l'autre.
 - Si une autre modification réécrit en boucle une valeur tenue par le trainer (par exemple un cheat mémoire « Rubis
   illimités » réglé sur 1000 pendant que le trainer maintient 200), le trainer **cède** en moins d'un quart de seconde :
   il n'écrit plus cette valeur, l'indique dans l'interface et le journal, et reprend seul dès que l'autre écriture cesse

@@ -21,6 +21,7 @@ public static class LongshotMods
         ("skulltulas", new[] { "skulltula" }),
         ("timers", new[] { "chrono", "timer", "temps" }),
         ("epona", new[] { "epona", "carotte", "carrot" }),
+        ("invisible", new[] { "invisib" }),
     };
 
     public static string[] KindsOf(string name)
