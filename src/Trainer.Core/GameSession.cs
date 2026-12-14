@@ -165,6 +165,7 @@ public sealed class GameSession : IDisposable
         {
             foreach (var c in Cheats) { c.Reset(); c.MarkOff(); c.Compatible = null; c.Compatibility = ""; }
             _holds?.Forget();
+            _epona?.Forget();
             _mem?.Dispose(); _mem = null; _guest = null; _gd = null; _life = null; _blocker = null; _magic = null; _epona = null; _holds = null; Version = null; _activeLastTick.Clear();
             Where = ""; Engine = "";
         }

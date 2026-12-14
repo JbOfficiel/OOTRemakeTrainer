@@ -267,7 +267,7 @@ public sealed class EponaCheat : Cheat
     {
         if (!c.Epona.Validate())
         {
-            SetState(CheatState.Waiting, c.Epona.Seen > 0 ? "Aucun cheval monté : rien n'est modifié." : "Pas de cheval dans la zone : rien n'est modifié.");
+            SetState(CheatState.Waiting, !c.Epona.Searched ? "Recherche du cheval…" : c.Epona.Seen > 0 ? "Aucun cheval monté : rien n'est modifié." : "Pas de cheval dans la zone : rien n'est modifié.");
             return;
         }
         c.Holds.Want(c.Epona.CounterHost, new[] { EponaLocator.MaxCarrots }, false);
