@@ -18,6 +18,7 @@ public sealed class CheatContext
     public required MagicLocator Magic { get; init; }
     public required EponaLocator Epona { get; init; }
     public required PresenceLocator Presence { get; init; }
+    public required MonsterSight Sight { get; init; }
     public required ValueHolds Holds { get; init; }
     public required Action<string> Log { get; init; }
     public ProcessMemory Mem => Guest.Mem;

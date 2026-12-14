@@ -279,23 +279,9 @@ public sealed class InvisibilityCheat : Cheat
 {
     public override string Kind => "invisible";
     public override string Name => "Invisibilité";
-    public override string Description => "Les monstres ne remarquent plus Link, et Navi continue de le suivre. Link reste visible à l'écran. Un monstre qui l'avait déjà repéré peut continuer à le poursuivre.";
-    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ne voient plus Link et Navi le suit. Gardes du château et dialogues avec les personnages pas encore testés.";
-    public InvisibilityCheat() { Mechanism = "Deux des trois canaux par lesquels Link signale sa présence aux autres personnages (composant « PerceptionEmitter ») maintenus à 0 ; le troisième, dont Navi a besoin, n'est pas touché"; }
-
-    static readonly byte[] Zero = BitConverter.GetBytes(0f);
-    readonly Dictionary<int, float> _normal = new();   // strengths seen before hiding Link
-
-    public override void Reset() => _normal.Clear();
-
-    /// <summary>Makes Link perceivable again. Reads the live record rather than a remembered address, so it also works after
-    /// a loading screen. 1 is the game's normal strength, used when the trainer never saw the original.</summary>
-    public override void Restore(CheatContext? c)
-    {
-        if (c == null || !c.Presence.Validate()) return;
-        foreach (int off in PresenceLocator.Hidden)
-            if (c.Presence.Strength(off) == 0) c.Mem.WriteBytes(c.Presence.RecordHost + (ulong)off, BitConverter.GetBytes(_normal.GetValueOrDefault(off, 1f)));
-    }
+    public override string Description => "Les monstres ne remarquent plus Link, qui reste visible à l'écran. Navi, les personnages et les objets réagissent normalement. Les boss et les Poes voient toujours Link. Les squelettes de la plaine, qui ne trouvent personne, retournent vite sous terre.";
+    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ignorent Link, Navi le suit, les murets et leurs âmes fonctionnent. Gardes du château et dialogues pas encore testés.";
+    public InvisibilityCheat() { Mechanism = "Link ajouté à la liste « à ignorer » que le jeu tient pour chaque monstre (composant « PerceptionReceiver »), retiré à la désactivation"; }
 
     public override (bool ok, string info) Probe(CheatContext c) =>
         c.Presence.Validate() ? (true, "présence de Link retrouvée") : c.Presence.Mismatch ? (false, "structure de détection différente dans cette version du jeu") : (true, "recherchée quand Link est en jeu");
@@ -308,14 +294,10 @@ public sealed class InvisibilityCheat : Cheat
             else SetState(CheatState.Waiting, "Link pas encore en jeu : rien n'est modifié.");
             return;
         }
-        foreach (int off in PresenceLocator.Hidden)
-        {
-            if (c.Presence.Strength(off) is > 0 and var s) _normal[off] = s;
-            c.Holds.Want(c.Presence.RecordHost + (ulong)off, Zero, false);
-        }
-        // One-shot emissions are set by the game for an event and cleared by it: silenced as they come, nothing to give back.
-        foreach (int off in PresenceLocator.OneShot)
-            if (c.Presence.Strength(off) is > 0 and < 1e6f) c.Mem.WriteBytes(c.Presence.RecordHost + (ulong)off, Zero);
-        SetState(CheatState.Active, "Les monstres ne remarquent plus Link");
+        c.Sight.Hide(c.Presence.Id);
+        if (!c.Sight.Searched) SetState(CheatState.Waiting, "Recherche des monstres…");
+        else SetState(CheatState.Active, c.Sight.Hidden == 0 ? "Aucun monstre chargé ici" : $"Link caché à {c.Sight.Hidden} monstre(s) chargé(s)");
     }
+
+    public override void Restore(CheatContext? c) { if (c != null && c.Presence.Validate()) c.Sight.Show(c.Presence.Id); }
 }

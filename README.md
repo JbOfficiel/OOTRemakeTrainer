@@ -34,7 +34,7 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
 | 100 Skulltulas d'or | ✅ vérifié en jeu | Compteur à 100, affiché dans Collection, récompenses obtenues à la Maison des Skulltulas |
 | Temps illimité | ✅ vérifié en jeu | Mini-jeu des cocottes et plongée du Domaine Zora : chrono figé, sans mod Longshot |
 | Carottes d'Épona illimitées | ✅ vérifié en jeu | Plaine d'Hyrule : sept accélérations d'affilée, les six carottes restent affichées (compteur du composant « cheval », retrouvé automatiquement) |
-| Invisibilité | ⚠️ partiellement vérifié | Plaine d'Hyrule, Link adulte : les monstres ne voient plus Link et Navi le suit ; gardes du château et dialogues pas encore testés |
+| Invisibilité | ⚠️ partiellement vérifié | Plaine d'Hyrule, Link adulte : les monstres ignorent Link, Navi le suit, murets et âmes de Poe fonctionnent ; les squelettes retournent vite sous terre ; boss et Poes non concernés ; gardes du château et dialogues pas encore testés |
 
 Aucun cheat ne débloque d'objet, de réceptacle ou de capacité que Link ne possède pas.
 Longshot n'a pas de mode multijoueur : le trainer est exclusivement solo.
