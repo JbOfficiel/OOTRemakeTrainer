@@ -34,6 +34,7 @@ public sealed class GameSession : IDisposable
     EponaLocator? _epona;
     PresenceLocator? _presence;
     MonsterSight? _sight;
+    SmallKeys? _keys;
     readonly Dictionary<string, string> _modWarn = new();
     static string FormatVal(byte[] v) => v.Length == 4 ? BitConverter.ToInt32(v).ToString() : Convert.ToHexString(v);
     ValueHolds? _holds;
@@ -128,6 +129,7 @@ public sealed class GameSession : IDisposable
                 _epona = new EponaLocator(guest);
                 _presence = new PresenceLocator(guest);
                 _sight = new MonsterSight(guest);
+                _keys = new SmallKeys(guest);
                 string gk = "lifeguard|" + v.CacheKey;
                 _blocker = new DamageBlocker(mem, () => LoadCache().TryGetValue(gk, out var r) ? r : null, r => { var cc = LoadCache(); cc[gk] = r; SaveCache(cc); });
                 _holds = new ValueHolds(mem);
@@ -170,7 +172,7 @@ public sealed class GameSession : IDisposable
             foreach (var c in Cheats) { c.Reset(); c.MarkOff(); c.Compatible = null; c.Compatibility = ""; }
             _holds?.Forget();
             _epona?.Forget(); _sight?.Forget();
-            _mem?.Dispose(); _mem = null; _guest = null; _gd = null; _life = null; _blocker = null; _magic = null; _epona = null; _presence = null; _sight = null; _holds = null; Version = null; _activeLastTick.Clear();
+            _mem?.Dispose(); _mem = null; _guest = null; _gd = null; _life = null; _blocker = null; _magic = null; _epona = null; _presence = null; _sight = null; _keys = null; _holds = null; Version = null; _activeLastTick.Clear();
             Where = ""; Engine = "";
         }
         SetState(ConnectionState.NotRunning, why);
@@ -178,7 +180,7 @@ public sealed class GameSession : IDisposable
 
     void SetState(ConnectionState s, string text) { State = s; StateText = text; }
 
-    CheatContext Ctx() => new() { Guest = _guest!, Gd = _gd!, Life = _life!, Blocker = _blocker!, Magic = _magic!, Epona = _epona!, Presence = _presence!, Sight = _sight!, Holds = _holds!, Log = Emit };
+    CheatContext Ctx() => new() { Guest = _guest!, Gd = _gd!, Life = _life!, Blocker = _blocker!, Magic = _magic!, Epona = _epona!, Presence = _presence!, Sight = _sight!, Keys = _keys!, Holds = _holds!, Log = Emit };
 
     // ------------------------------------------------------------------ loop
     bool TickCheats()
