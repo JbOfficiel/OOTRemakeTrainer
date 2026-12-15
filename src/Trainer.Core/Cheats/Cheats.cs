@@ -310,12 +310,12 @@ public sealed class SmallKeyCheat : Cheat
     public override string Name => "Petites clés illimitées";
     public override string Description => "Dans un temple ou un donjon, Link a toujours 9 petites clés : chaque porte verrouillée s'ouvre. La clé du boss n'est pas donnée. Hors donjon, rien n'est modifié ; en sortant ou en désactivant, le vrai nombre de clés est rendu.";
     public override string Category => "Progression";
-    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, vrai compteur rendu à la désactivation. Le jeu n'affiche pas toujours le nombre de clés. Autres donjons et sortie du donjon pas encore testés.";
-    public SmallKeyCheat() { Mechanism = "GameData « SmallKeyNum » du donjon où se trouve Link, retrouvé comme le fait le jeu quand une clé est utilisée ; maintenu à 9"; }
+    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, nombre affiché à l'écran, vrai compteur rendu à la désactivation. Autres donjons et sortie du donjon pas encore testés.";
+    public SmallKeyCheat() { Mechanism = "GameData « SmallKeyNum » du donjon où se trouve Link, retrouvé comme le fait le jeu quand une clé est utilisée ; maintenu à 9, avec l'affichage du nombre de clés"; }
 
-    GdEntry? _count, _total; int _orig, _totalAtStart;
+    GdEntry? _count, _total, _shown; int _orig, _totalAtStart; bool _origShown;
 
-    public override void Reset() { _count = _total = null; }
+    public override void Reset() { _count = _total = _shown = null; }
 
     public override (bool ok, string info) Probe(CheatContext c)
     {
@@ -333,13 +333,14 @@ public sealed class SmallKeyCheat : Cheat
             else SetState(CheatState.Waiting, "En attente : Link n'est pas dans un donjon.");
             return;
         }
-        var (count, total) = k.Value;
+        var (count, total, shown) = k.Value;
         if (_count != null && _count.ValueHost != count.ValueHost) GiveBack(c);
         int v = c.Gd.ReadInt(count), t = c.Gd.ReadInt(total);
         if (v < 0 || v > 99 || t < 0 || t > 99) { SetState(CheatState.Waiting, "Nombre de clés non valide (chargement ?)."); return; }
         // While 9 is held the game only ever takes one key at a time: a lower value is a save that has just been loaded.
-        if (_count == null || v < Held - 1 || t < _totalAtStart) { _count = count; _total = total; _orig = v; _totalAtStart = t; }
+        if (_count == null || v < Held - 1 || t < _totalAtStart) { _count = count; _total = total; _shown = shown; _orig = v; _totalAtStart = t; _origShown = c.Gd.ReadBool(shown); }
         c.Holds.WantInt(count.ValueHost, Held);
+        c.Holds.Want(shown.ValueHost, new byte[] { 1 }, false);      // without it the game keeps the key panel closed
         SetState(CheatState.Active, $"{Held} petites clés dans ce donjon");
     }
 
@@ -348,11 +349,12 @@ public sealed class SmallKeyCheat : Cheat
     /// <summary>Gives back the real count: the keys Link had, plus those picked up since. Doors opened meanwhile are free.</summary>
     void GiveBack(CheatContext c)
     {
-        if (_count == null || _total == null) return;
+        if (_count == null || _total == null || _shown == null) return;
         if (c.Gd.TryReadInt(_count, out int v) && v == Held && c.Gd.TryReadInt(_total, out int t))
         {
-            int back = Math.Clamp(_orig + Math.Max(0, t - _totalAtStart), 0, Held);
+            int picked = Math.Max(0, t - _totalAtStart), back = Math.Clamp(_orig + picked, 0, Held);
             c.Mem.WriteBytes(_count.ValueHost, BitConverter.GetBytes(back));
+            c.Mem.WriteBytes(_shown.ValueHost, new byte[] { (byte)(_origShown || picked > 0 ? 1 : 0) });
             c.Log($"Petites clés : compteur du donjon rendu à {back}");
         }
         Reset();

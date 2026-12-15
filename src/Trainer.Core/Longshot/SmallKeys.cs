@@ -9,6 +9,7 @@ public sealed class SmallKeys
 {
     public const ulong SceneManagerSlotOffset = 0x4E97648, DungeonParamVtableOffset = 0x4BA0D00, RecordVtableOffset = 0x4C205F0;
     const uint CountMember = 0x1AF87831 /* MurmurHash3("SmallKeyNum") */, TotalMember = 0x642F7364 /* keys picked up since the start */;
+    const uint ShownMember = 0x251D4C2A; // set by the game with the dungeon's first key; the key panel stays closed without it
     const int ComponentIndex = 0x1F;
 
     readonly GuestSpace _g;
@@ -18,7 +19,7 @@ public sealed class SmallKeys
     public bool Mismatch { get; private set; }
 
     /// <summary>Counters of the current dungeon, or null when Link is not in one.</summary>
-    public (GdEntry count, GdEntry total)? Find(GameData gd)
+    public (GdEntry count, GdEntry total, GdEntry shown)? Find(GameData gd)
     {
         Mismatch = false;
         if (!Ptr(_g.Main.Start + SceneManagerSlotOffset, out var mgr) || !Ptr(mgr + 0x1F0, out var scene)) return null;   // loading
@@ -30,9 +31,9 @@ public sealed class SmallKeys
         if (!Is(dungeon, DungeonParamVtableOffset)) { Mismatch = true; return null; }
         if (!Ptr(dungeon + 0x268, out var rec)) return null;                                                             // not a dungeon
         if (!Is(rec, RecordVtableOffset)) { Mismatch = true; return null; }
-        if (Member(rec, CountMember) is not { } c || Member(rec, TotalMember) is not { } t) return null;
-        var count = gd.Find("SmallKeyNum", c, GdType.Int); var total = gd.Find("SmallKeyNum (total)", t, GdType.Int);
-        return count != null && total != null ? (count, total) : null;
+        if (Member(rec, CountMember) is not { } c || Member(rec, TotalMember) is not { } t || Member(rec, ShownMember) is not { } s) return null;
+        var count = gd.Find("SmallKeyNum", c, GdType.Int); var total = gd.Find("SmallKeyNum (total)", t, GdType.Int); var shown = gd.Find("SmallKeyNum (affiché)", s, GdType.Bool);
+        return count != null && total != null && shown != null ? (count, total, shown) : null;
     }
 
     /// <summary>The record's open-addressing table: {member hash, GameData hash}.</summary>
