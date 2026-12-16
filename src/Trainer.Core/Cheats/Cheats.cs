@@ -281,7 +281,7 @@ public sealed class InvisibilityCheat : Cheat
     public override string Kind => "invisible";
     public override string Name => "Invisibilité";
     public override string Description => "Les monstres et les gardes ne remarquent plus Link, qui reste visible à l'écran. Navi, les personnages et les objets réagissent normalement. Les boss et les Poes voient toujours Link. Les squelettes de la plaine, qui ne trouvent personne, retournent vite sous terre.";
-    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ignorent Link, Navi le suit, les murets et leurs âmes fonctionnent. Link enfant : les gardes du château ne le voient plus. Dialogues avec les soldats pas encore testés.";
+    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ignorent Link, Navi le suit, les murets et leurs âmes fonctionnent. Link enfant : les gardes du château ne le voient plus. Les gardes Gerudo non plus. Dialogues avec les soldats pas encore testés.";
     public InvisibilityCheat() { Mechanism = "Link ajouté à la liste « à ignorer » que le jeu tient pour chaque monstre et chaque garde (composant « PerceptionReceiver »), retiré à la désactivation"; }
 
     public override (bool ok, string info) Probe(CheatContext c) =>
