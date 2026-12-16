@@ -35,8 +35,8 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
 | Temps illimité | ✅ vérifié en jeu | Mini-jeu des cocottes et plongée du Domaine Zora : chrono figé, sans mod Longshot |
 | Carottes d'Épona illimitées | ✅ vérifié en jeu | Plaine d'Hyrule : sept accélérations d'affilée, les six carottes restent affichées (compteur du composant « cheval », retrouvé automatiquement) |
 | Invisibilité | ⚠️ partiellement vérifié | Plaine d'Hyrule, Link adulte : les monstres ignorent Link, Navi le suit, murets et âmes de Poe fonctionnent ; les squelettes retournent vite sous terre ; boss et Poes non concernés ; Link enfant : les gardes du château ne le voient plus ; dialogues avec les soldats pas encore testés |
-| Petites clés illimitées | ⚠️ partiellement vérifié | Temple de la Forêt : deux portes verrouillées ouvertes, 9 clés maintenues et affichées, vrai compteur rendu à la désactivation et en sortant ; Temple du Feu : 9 clés maintenues, vraies clés ramassées comptées ; clé du boss non donnée ; autres donjons pas encore testés |
-| Carte et boussole des donjons | ⚠️ partiellement vérifié | Temple du Feu : carte et boussole affichées ; elles restent acquises après la désactivation ; autres donjons pas encore testés |
+| Petites clés illimitées | ⚠️ partiellement vérifié | Temple de la Forêt : deux portes verrouillées ouvertes, 9 clés maintenues et affichées, vrai compteur rendu à la désactivation et en sortant ; Temple du Feu : 9 clés maintenues, 8 vraies clés comptées et rendues à la sortie ; clé du boss non donnée ; autres donjons pas encore testés |
+| Carte et boussole des donjons | ⚠️ partiellement vérifié | Temple du Feu et Temple de l'Eau : carte et boussole obtenues ; elles restent acquises après la désactivation ; autres donjons pas encore testés |
 
 Aucun cheat ne débloque d'objet, de réceptacle ou de capacité que Link ne possède pas.
 Longshot n'a pas de mode multijoueur : le trainer est exclusivement solo.
