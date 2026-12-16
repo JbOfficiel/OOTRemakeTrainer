@@ -311,7 +311,7 @@ public sealed class SmallKeyCheat : Cheat
     public override string Name => "Petites clés illimitées";
     public override string Description => "Dans un temple ou un donjon, Link a toujours 9 petites clés : chaque porte verrouillée s'ouvre. La clé du boss n'est pas donnée. Hors donjon, rien n'est modifié ; en sortant ou en désactivant, le vrai nombre de clés est rendu.";
     public override string Category => "Progression";
-    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, nombre affiché à l'écran, vrai compteur rendu à la désactivation et en sortant du temple. Autres donjons pas encore testés.";
+    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, nombre affiché à l'écran, vrai compteur rendu à la désactivation et en sortant du temple. Temple du Feu : 9 clés maintenues, vraies clés ramassées comptées. Autres donjons pas encore testés.";
     public SmallKeyCheat() { Mechanism = "GameData « SmallKeyNum » du donjon où se trouve Link, retrouvé comme le fait le jeu quand une clé est utilisée ; maintenu à 9, avec l'affichage du nombre de clés"; }
 
     GdEntry? _count, _total, _shown; int _orig, _totalAtStart; bool _origShown;
@@ -359,5 +359,39 @@ public sealed class SmallKeyCheat : Cheat
             c.Log($"Petites clés : compteur du donjon rendu à {back}");
         }
         Reset();
+    }
+}
+
+// ===================================================================== Carte et boussole
+public sealed class DungeonMapCheat : Cheat
+{
+    public override string Kind => "dungeonmap";
+    public override string Name => "Carte et boussole des donjons";
+    public override string Description => "Dans un temple ou un donjon, Link reçoit la carte et la boussole sans ouvrir leurs coffres. Elles restent acquises pour ce donjon, même après la désactivation. Les coffres restent à leur place et peuvent toujours être ouverts.";
+    public override string Category => "Progression";
+    public override string ProofText => "Testé en jeu (Temple du Feu) : carte et boussole affichées. Autres donjons pas encore testés.";
+    public DungeonMapCheat() { Mechanism = "GameData « carte trouvée » et « boussole trouvée » du donjon où se trouve Link, les deux cases que le jeu coche à l'ouverture des coffres"; }
+
+    // Never taken back: the game skips its own write when the entry is already set, so a chest really opened meanwhile could
+    // not be told apart and the player would lose an item found for good.
+
+    public override (bool ok, string info) Probe(CheatContext c)
+    {
+        if (c.Keys.FindMap(c.Gd) is { } d)
+            return d.map == null && d.compass == null ? (true, "ni carte ni boussole dans ce lieu") : (true, "carte et boussole de ce donjon retrouvées");
+        return c.Keys.Mismatch ? (false, "structure des donjons différente dans cette version du jeu") : (true, "pas dans un donjon");
+    }
+
+    public override void Tick(CheatContext c)
+    {
+        if (c.Keys.FindMap(c.Gd) is not { } d)
+        {
+            if (c.Keys.Mismatch) SetState(CheatState.Unsupported, "Donjon non reconnu dans cette version du jeu : rien n'est écrit.");
+            else SetState(CheatState.Waiting, "En attente : Link n'est pas dans un donjon.");
+            return;
+        }
+        if (d.map == null && d.compass == null) { SetState(CheatState.Waiting, "Pas de carte ni de boussole dans ce lieu."); return; }
+        foreach (var e in new[] { d.map, d.compass }.OfType<GdEntry>()) c.Holds.Want(e.ValueHost, new byte[] { 1 }, false);
+        SetState(CheatState.Active, d.map == null ? "Boussole de ce donjon" : d.compass == null ? "Carte de ce donjon" : "Carte et boussole de ce donjon");
     }
 }

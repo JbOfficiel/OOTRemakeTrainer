@@ -35,14 +35,15 @@ et écrit la mémoire du jeu en cours, sans jamais modifier les exécutables de 
 | Temps illimité | ✅ vérifié en jeu | Mini-jeu des cocottes et plongée du Domaine Zora : chrono figé, sans mod Longshot |
 | Carottes d'Épona illimitées | ✅ vérifié en jeu | Plaine d'Hyrule : sept accélérations d'affilée, les six carottes restent affichées (compteur du composant « cheval », retrouvé automatiquement) |
 | Invisibilité | ⚠️ partiellement vérifié | Plaine d'Hyrule, Link adulte : les monstres ignorent Link, Navi le suit, murets et âmes de Poe fonctionnent ; les squelettes retournent vite sous terre ; boss et Poes non concernés ; Link enfant : les gardes du château ne le voient plus ; dialogues avec les soldats pas encore testés |
-| Petites clés illimitées | ⚠️ partiellement vérifié | Temple de la Forêt : deux portes verrouillées ouvertes, 9 clés maintenues et affichées, vrai compteur rendu à la désactivation et en sortant ; clé du boss non donnée ; autres donjons pas encore testés |
+| Petites clés illimitées | ⚠️ partiellement vérifié | Temple de la Forêt : deux portes verrouillées ouvertes, 9 clés maintenues et affichées, vrai compteur rendu à la désactivation et en sortant ; Temple du Feu : 9 clés maintenues, vraies clés ramassées comptées ; clé du boss non donnée ; autres donjons pas encore testés |
+| Carte et boussole des donjons | ⚠️ partiellement vérifié | Temple du Feu : carte et boussole affichées ; elles restent acquises après la désactivation ; autres donjons pas encore testés |
 
 Aucun cheat ne débloque d'objet, de réceptacle ou de capacité que Link ne possède pas.
 Longshot n'a pas de mode multijoueur : le trainer est exclusivement solo.
 
 ## Raccourcis par défaut
 
-`Ctrl+F1` vie · `Ctrl+F2` magie · `Ctrl+F3` rubis · `Ctrl+F4` munitions · `Ctrl+F5` Skulltulas · `Ctrl+F6` chronos · `Ctrl+F7` Épona · `Ctrl+F8` invisibilité · `Ctrl+F9` petites clés · `Ctrl+F12` tout désactiver.
+`Ctrl+F1` vie · `Ctrl+F2` magie · `Ctrl+F3` rubis · `Ctrl+F4` munitions · `Ctrl+F5` Skulltulas · `Ctrl+F6` chronos · `Ctrl+F7` Épona · `Ctrl+F8` invisibilité · `Ctrl+F9` petites clés · `Ctrl+F10` carte et boussole · `Ctrl+F12` tout désactiver.
 Ils sont modifiables dans l'interface.
 
 ## Compilation
@@ -52,7 +53,7 @@ Ils sont modifiables dans l'interface.
 ## Mods Longshot et conflits
 
 - Au démarrage, le trainer lit (sans jamais les modifier) les mods Longshot chargés avec le jeu et signale, sur chaque cheat,
-  un mod qui agit sur le même effet (vie, magie, rubis, munitions, Skulltulas, chronos, Epona, invisibilité, petites clés). Utilisez l'un ou l'autre.
+  un mod qui agit sur le même effet (vie, magie, rubis, munitions, Skulltulas, chronos, Epona, invisibilité, petites clés, carte et boussole). Utilisez l'un ou l'autre.
 - Si une autre modification réécrit en boucle une valeur tenue par le trainer (par exemple un cheat mémoire « Rubis
   illimités » réglé sur 1000 pendant que le trainer maintient 200), le trainer **cède** en moins d'un quart de seconde :
   il n'écrit plus cette valeur, l'indique dans l'interface et le journal, et reprend seul dès que l'autre écriture cesse

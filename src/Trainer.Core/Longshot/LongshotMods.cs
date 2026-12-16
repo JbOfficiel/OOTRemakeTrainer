@@ -23,6 +23,7 @@ public static class LongshotMods
         ("epona", new[] { "epona", "carotte", "carrot" }),
         ("invisible", new[] { "invisib" }),
         ("keys", new[] { "small key", "smallkey", "petites cl" }),
+        ("dungeonmap", new[] { "compass", "boussole", "dungeon map", "carte des donjons" }),
     };
 
     public static string[] KindsOf(string name)
