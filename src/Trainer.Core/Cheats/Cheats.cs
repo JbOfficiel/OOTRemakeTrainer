@@ -280,9 +280,9 @@ public sealed class InvisibilityCheat : Cheat
 {
     public override string Kind => "invisible";
     public override string Name => "Invisibilité";
-    public override string Description => "Les monstres ne remarquent plus Link, qui reste visible à l'écran. Navi, les personnages et les objets réagissent normalement. Les boss et les Poes voient toujours Link. Les squelettes de la plaine, qui ne trouvent personne, retournent vite sous terre.";
-    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ignorent Link, Navi le suit, les murets et leurs âmes fonctionnent. Gardes du château et dialogues pas encore testés.";
-    public InvisibilityCheat() { Mechanism = "Link ajouté à la liste « à ignorer » que le jeu tient pour chaque monstre (composant « PerceptionReceiver »), retiré à la désactivation"; }
+    public override string Description => "Les monstres et les gardes ne remarquent plus Link, qui reste visible à l'écran. Navi, les personnages et les objets réagissent normalement. Les boss et les Poes voient toujours Link. Les squelettes de la plaine, qui ne trouvent personne, retournent vite sous terre.";
+    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ignorent Link, Navi le suit, les murets et leurs âmes fonctionnent. Link enfant : les gardes du château ne le voient plus. Dialogues avec les soldats pas encore testés.";
+    public InvisibilityCheat() { Mechanism = "Link ajouté à la liste « à ignorer » que le jeu tient pour chaque monstre et chaque garde (composant « PerceptionReceiver »), retiré à la désactivation"; }
 
     public override (bool ok, string info) Probe(CheatContext c) =>
         c.Presence.Validate() ? (true, "présence de Link retrouvée") : c.Presence.Mismatch ? (false, "structure de détection différente dans cette version du jeu") : (true, "recherchée quand Link est en jeu");
@@ -311,7 +311,7 @@ public sealed class SmallKeyCheat : Cheat
     public override string Name => "Petites clés illimitées";
     public override string Description => "Dans un temple ou un donjon, Link a toujours 9 petites clés : chaque porte verrouillée s'ouvre. La clé du boss n'est pas donnée. Hors donjon, rien n'est modifié ; en sortant ou en désactivant, le vrai nombre de clés est rendu.";
     public override string Category => "Progression";
-    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, nombre affiché à l'écran, vrai compteur rendu à la désactivation. Autres donjons et sortie du donjon pas encore testés.";
+    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, nombre affiché à l'écran, vrai compteur rendu à la désactivation et en sortant du temple. Autres donjons pas encore testés.";
     public SmallKeyCheat() { Mechanism = "GameData « SmallKeyNum » du donjon où se trouve Link, retrouvé comme le fait le jeu quand une clé est utilisée ; maintenu à 9, avec l'affichage du nombre de clés"; }
 
     GdEntry? _count, _total, _shown; int _orig, _totalAtStart; bool _origShown;

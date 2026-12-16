@@ -42,7 +42,7 @@ public sealed class MonsterSight
     /// which vanish at once when they lose him (seen in game) and could no longer be hunted.</summary>
     public static bool IsMonster(string actor) =>
         actor.StartsWith("Enemy_", StringComparison.Ordinal) ? !actor.Contains("DungeonBoss") && !actor.Contains("MiddleBoss") && !actor.StartsWith("Enemy_Poe", StringComparison.Ordinal)
-        : actor.StartsWith("Npc_", StringComparison.Ordinal) && actor.Contains("Guard");
+        : actor.StartsWith("Npc_", StringComparison.Ordinal) && (actor.Contains("Guard") || actor.Contains("Soldier"));
 
     /// <summary>Called every tick: adds <paramref name="id"/> to every loaded monster that does not ignore it yet.</summary>
     public void Hide(uint id)
