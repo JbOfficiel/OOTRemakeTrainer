@@ -281,7 +281,8 @@ public sealed class InvisibilityCheat : Cheat
     public override string Kind => "invisible";
     public override string Name => "Invisibilité";
     public override string Description => "Les monstres et les gardes ne remarquent plus Link, qui reste visible à l'écran. Navi, les personnages et les objets réagissent normalement. Les boss et les Poes voient toujours Link. Les squelettes de la plaine, qui ne trouvent personne, retournent vite sous terre.";
-    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ignorent Link, Navi le suit, les murets et leurs âmes fonctionnent. Link enfant : les gardes du château ne le voient plus. Les gardes Gerudo non plus. Dialogues avec les soldats pas encore testés.";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé en jeu (plaine d'Hyrule, Link adulte) : les monstres ignorent Link, Navi le suit, les murets et leurs âmes fonctionnent. Link enfant : les gardes du château ne le voient plus. Les gardes Gerudo non plus. Les soldats répondent normalement quand on leur parle.";
     public InvisibilityCheat() { Mechanism = "Link ajouté à la liste « à ignorer » que le jeu tient pour chaque monstre et chaque garde (composant « PerceptionReceiver »), retiré à la désactivation"; }
 
     public override (bool ok, string info) Probe(CheatContext c) =>
@@ -311,7 +312,8 @@ public sealed class SmallKeyCheat : Cheat
     public override string Name => "Petites clés illimitées";
     public override string Description => "Dans un temple ou un donjon, Link a toujours 9 petites clés : chaque porte verrouillée s'ouvre. La clé du boss n'est pas donnée. Hors donjon, rien n'est modifié ; en sortant ou en désactivant, le vrai nombre de clés est rendu.";
     public override string Category => "Progression";
-    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, nombre affiché à l'écran, vrai compteur rendu à la désactivation et en sortant du temple. Temple du Feu : 9 clés maintenues, 8 vraies clés comptées et rendues à la sortie. Autres donjons pas encore testés.";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé en jeu (Temple de la Forêt) : deux portes verrouillées ouvertes, toujours 9 clés ensuite, nombre affiché à l'écran, vrai compteur rendu à la désactivation et en sortant du temple. Temple du Feu : 9 clés maintenues, 8 vraies clés comptées et rendues à la sortie. Autres donjons essayés : même résultat.";
     public SmallKeyCheat() { Mechanism = "GameData « SmallKeyNum » du donjon où se trouve Link, retrouvé comme le fait le jeu quand une clé est utilisée ; maintenu à 9, avec l'affichage du nombre de clés"; }
 
     GdEntry? _count, _total, _shown; int _orig, _totalAtStart; bool _origShown;
@@ -369,7 +371,8 @@ public sealed class DungeonMapCheat : Cheat
     public override string Name => "Carte et boussole des donjons";
     public override string Description => "Dans un temple ou un donjon, Link reçoit la carte et la boussole sans ouvrir leurs coffres. Elles restent acquises pour ce donjon, même après la désactivation. Les coffres restent à leur place et peuvent toujours être ouverts.";
     public override string Category => "Progression";
-    public override string ProofText => "Testé en jeu (Temple du Feu, Temple de l'Eau) : carte et boussole obtenues. Autres donjons pas encore testés.";
+    public override Proof Proof => Proof.Verified;
+    public override string ProofText => "Testé en jeu (Temple du Feu, Temple de l'Eau) : carte et boussole obtenues. Autres donjons essayés : même résultat.";
     public DungeonMapCheat() { Mechanism = "GameData « carte trouvée » et « boussole trouvée » du donjon où se trouve Link, les deux cases que le jeu coche à l'ouverture des coffres"; }
 
     // Never taken back: the game skips its own write when the entry is already set, so a chest really opened meanwhile could
