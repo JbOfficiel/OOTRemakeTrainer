@@ -38,11 +38,11 @@ public sealed class MonsterSight
 
     ulong ReceiverVt => _g.Main.Start + ReceiverVtableOffset;
 
-    /// <summary>Monsters, and the guards that chase Link away. Left alone: bosses, whose fights depend on seeing him, and Poes,
-    /// which vanish at once when they lose him (seen in game) and could no longer be hunted.</summary>
+    /// <summary>Monsters, the castle soldiers, and every Gerudo (some that spot Link only have a number, not "Guard", in their
+    /// name). Left alone: bosses, whose fights depend on seeing him, and Poes, which vanish at once when they lose him (seen in game) and could no longer be hunted.</summary>
     public static bool IsMonster(string actor) =>
         actor.StartsWith("Enemy_", StringComparison.Ordinal) ? !actor.Contains("DungeonBoss") && !actor.Contains("MiddleBoss") && !actor.StartsWith("Enemy_Poe", StringComparison.Ordinal)
-        : actor.StartsWith("Npc_", StringComparison.Ordinal) && (actor.Contains("Guard") || actor.Contains("Soldier"));
+        : actor.StartsWith("Npc_", StringComparison.Ordinal) && (actor.Contains("Guard") || actor.Contains("Soldier") || actor.StartsWith("Npc_Gerudo_", StringComparison.Ordinal));
 
     /// <summary>Called every tick: adds <paramref name="id"/> to every loaded monster that does not ignore it yet.</summary>
     public void Hide(uint id)
