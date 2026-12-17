@@ -130,7 +130,7 @@ public sealed class GameSession : IDisposable
                 _presence = new PresenceLocator(guest);
                 _sight = new MonsterSight(guest);
                 _keys = new SmallKeys(guest);
-                string gk = "lifeguard|" + v.CacheKey;
+                string gk = "lifeguard2|" + v.CacheKey;   // "lifeguard|": first writer seen, sometimes the wrong one
                 _blocker = new DamageBlocker(mem, () => LoadCache().TryGetValue(gk, out var r) ? r : null, r => { var cc = LoadCache(); cc[gk] = r; SaveCache(cc); });
                 _holds = new ValueHolds(mem);
                 _holds.Conflict += (owner, addr, val) =>

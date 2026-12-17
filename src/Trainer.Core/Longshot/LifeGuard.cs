@@ -10,8 +10,9 @@ namespace Trainer.Core.Longshot;
 ///
 /// Every change of a bound game value goes through one atomic compare-and-swap in Longshot's recompiled code
 /// (guest <c>cas</c> → host <c>lock cmpxchg [base+index], reg32</c>); the game runs it every frame for Link's hearts.
-/// The trainer finds that instruction on the running build by itself: a hardware write breakpoint is armed for a few
-/// frames on Link's heart value, and the instruction that wrote it is checked (it must be a locked 32-bit cmpxchg).
+/// The trainer finds that instruction on the running build by itself: a hardware write breakpoint is armed for about a
+/// second on Link's heart value. Since nightly-1648 other copies of the same code also write it now and then (while a save
+/// loads, for instance), so the one that writes every frame is kept, and checked (it must be a locked 32-bit cmpxchg).
 /// The result is cached per Longshot build. The instruction is then redirected, in memory only, to a small routine that
 /// keeps the current value when — and only when — the target is Link's hearts and the new value is lower.
 /// Every other value (enemies, healing, other data) goes through unchanged. The original bytes are put back when the
@@ -37,6 +38,7 @@ public sealed class LifeGuard
     /// <summary>Accepts the instruction ending at <paramref name="ripAfter"/> if it is the expected locked cmpxchg.</summary>
     public bool Analyse(ulong ripAfter)
     {
+        _spillBase = Register.None;
         var buf = _m.ReadBytes(ripAfter - 0x40, 0x40);
         if (buf == null) return false;
         for (int len = 3; len <= 15; len++)
@@ -90,15 +92,22 @@ public sealed class LifeGuard
     [DllImport("kernel32", SetLastError = true)] static extern bool GetThreadContext(IntPtr h, IntPtr ctx);
     [DllImport("kernel32", SetLastError = true)] static extern bool SetThreadContext(IntPtr h, IntPtr ctx);
 
-    /// <summary>Returns the address just after the instruction that writes <paramref name="hostAddr"/>, or 0. The game is
-    /// attached as a debugger for at most <paramref name="timeoutMs"/>; detaching never closes the game.</summary>
-    public static ulong Calibrate(ProcessMemory m, ulong hostAddr, int timeoutMs, Action<string> log)
+    /// <summary>Address just after this guard's own instruction, for a write seen in its routine; otherwise unchanged.</summary>
+    public ulong Original(ulong rip) => _cave != 0 && rip > _cave && rip < _cave + 0x1000 ? Site + (ulong)SiteLength : rip;
+
+    /// <summary>Writes a frame-by-frame writer must reach in one listening; fewer means a menu, a pause or a loading.</summary>
+    public const int MinWrites = 15;
+
+    /// <summary>Returns the address just after the instruction that writes <paramref name="hostAddr"/> most often, with its
+    /// number of writes; 0 when nothing wrote it. The game is attached as a debugger for at most
+    /// <paramref name="timeoutMs"/>; detaching never closes the game.</summary>
+    public static (ulong rip, int writes) Calibrate(ProcessMemory m, ulong hostAddr, int timeoutMs, Action<string> log)
     {
         const int CtxSize = 1232;
         IntPtr ev = Marshal.AllocHGlobal(0x100), raw = Marshal.AllocHGlobal(CtxSize + 16);
         IntPtr ctx = (IntPtr)(((long)raw + 15) & ~15L);
         var threads = new Dictionary<int, IntPtr>();
-        bool attached = false, armed = false; ulong rip = 0;
+        bool attached = false, armed = false; var seen = new Dictionary<ulong, int>();
         void Arm(IntPtr th, bool on)
         {
             unsafe { new Span<byte>((void*)ctx, CtxSize).Clear(); }
@@ -111,11 +120,11 @@ public sealed class LifeGuard
         }
         try
         {
-            if (!DebugActiveProcess(m.Pid)) { log($"Calibration : attache impossible (erreur {Marshal.GetLastWin32Error()})"); return 0; }
+            if (!DebugActiveProcess(m.Pid)) { log($"Calibration : attache impossible (erreur {Marshal.GetLastWin32Error()})"); return (0, 0); }
             attached = true;
             DebugSetProcessKillOnExit(false);
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < timeoutMs && rip == 0)
+            while (sw.ElapsedMilliseconds < timeoutMs)
             {
                 if (!WaitForDebugEvent(ev, 50)) continue;
                 int code = Marshal.ReadInt32(ev, 0), pid = Marshal.ReadInt32(ev, 4), tid = Marshal.ReadInt32(ev, 8);
@@ -140,8 +149,8 @@ public sealed class LifeGuard
                         {
                             unsafe { new Span<byte>((void*)ctx, CtxSize).Clear(); }
                             Marshal.WriteInt32(ctx, 0x30, 0x10001F);
-                            if (GetThreadContext(th, ctx) && (Marshal.ReadInt64(ctx, 0x68) & 1) != 0) rip = (ulong)Marshal.ReadInt64(ctx, 0xF8);
-                            Marshal.WriteInt64(ctx, 0x68, 0); SetThreadContext(th, ctx);
+                            if (GetThreadContext(th, ctx) && (Marshal.ReadInt64(ctx, 0x68) & 1) != 0) { ulong rip = (ulong)Marshal.ReadInt64(ctx, 0xF8); seen[rip] = seen.GetValueOrDefault(rip) + 1; }
+                            Marshal.WriteInt32(ctx, 0x30, 0x100010); Marshal.WriteInt64(ctx, 0x68, 0); SetThreadContext(th, ctx);
                         }
                         else cont = 0x80010001;  // not ours: let the game handle it
                         break;
@@ -173,7 +182,8 @@ public sealed class LifeGuard
             if (attached) DebugActiveProcessStop(m.Pid);
             Marshal.FreeHGlobal(ev); Marshal.FreeHGlobal(raw);
         }
-        return rip;
+        var best = seen.OrderByDescending(p => p.Value).FirstOrDefault();
+        return (best.Key, best.Value);
     }
 
     // ------------------------------------------------------------------ patch
